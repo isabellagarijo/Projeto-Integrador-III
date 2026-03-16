@@ -96,6 +96,28 @@ app.post('/registrar-exame', async (req, res) => {
     }
 });
 
+// 6. ROTA PARA LISTAR EXAMES AGENDADOS
+app.get('/lista-agendamentos', async (req, res) => {
+    try {
+        // SQL unindo Agendamentos com Pacientes
+        const query = `
+            SELECT 
+                a.ID_AGENDAMENTOS, 
+                p.DS_NOME, 
+                a.DT_AGENDAMENTO, 
+                a.DS_PROCEDIMENTO
+            FROM FAT_AGENDAMENTOS a
+            JOIN DIM_PACIENTES p ON a.ID_PACIENTE = p.ID_PACIENTE
+            ORDER BY a.DT_AGENDAMENTO ASC
+        `;
+        const resultado = await pool.query(query);
+        res.json(resultado.rows);
+    } catch (err) {
+        console.error("Erro ao buscar agendamentos:", err.message);
+        res.status(500).send("Erro ao carregar lista.");
+    }
+});
+
 // Inicia o servidor na porta 3000
 app.listen(3000, () => {
     console.log("🚀 Servidor da UBS Agudos rodando em http://localhost:3000");

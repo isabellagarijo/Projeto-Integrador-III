@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Agendamentos - UBS Agudos</title>
+    <style>
+        body { font-family: sans-serif; max-width: 900px; margin: 40px auto; padding: 20px; background: #f8f9fa; }
+        .tabela-container { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #007bff; color: white; }
+        .btn-voltar { text-decoration: none; color: #007bff; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="tabela-container">
+        <a href="dashboard.html" class="btn-voltar">← Voltar ao Dashboard</a>
+        <h2>📅 Lista de Agendamentos (UBS Agudos)</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Paciente</th>
+                    <th>Data do Agendamento</th>
+                    <th>Procedimento</th>
+                </tr>
+            </thead>
+            <tbody id="corpoTabela">
+                <tr><td colspan="3">Buscando agendamentos...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        async function carregarAgendamentos() {
+            const res = await fetch('http://localhost:3000/lista-agendamentos');
+            const dados = await res.json();
+            const tabela = document.getElementById('corpoTabela');
+
+            if (dados.length === 0) {
+                tabela.innerHTML = '<tr><td colspan="3">Nenhum agendamento encontrado no Neon.</td></tr>';
+                return;
+            }
+
+            tabela.innerHTML = dados.map(a => `
+                <tr>
+                    <td>${a.ds_nome}</td>
+                    <td>${new Date(a.dt_agendamento).toLocaleDateString('pt-BR')}</td>
+                    <td>${a.ds_procedimento}</td>
+                </tr>
+            `).join('');
+        }
+        carregarAgendamentos();
+    </script>
+</body>
+</html>
