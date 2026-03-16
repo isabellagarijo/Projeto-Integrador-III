@@ -44,16 +44,16 @@
                     const id = p.id_paciente || p.ID_PACIENTE;
                     const nome = p.ds_nome || p.DS_NOME;
                     return `<option value="${id}">${nome}</option>`;
-                }).join('');
-
+                }).join();
         }
 
         document.getElementById('formExame').addEventListener('submit', async (e) => {
             e.preventDefault();
+            // Os nomes aqui devem ser iguais aos que o server.js espera (acima)
             const dados = {
                 id_paciente: document.getElementById('selectPaciente').value,
-                dt_exame: document.getElementById('dataExame').value,
-                ds_tipo: document.getElementById('tipoExame').value
+                dt_realizacao: document.getElementById('dataExame').value,
+                ds_resultado: document.getElementById('tipoExame').value
             };
 
             const response = await fetch('http://localhost:3000/registrar-exame', {
@@ -66,7 +66,8 @@
                 alert("Exame registrado com sucesso!");
                 e.target.reset();
             } else {
-                alert("Erro ao registrar exame.");
+                const erroMsg = await response.text();
+                alert("Erro:" + erroMsg);
             }
         });
 

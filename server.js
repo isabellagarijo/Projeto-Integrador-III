@@ -63,35 +63,36 @@ app.delete('/pacientes/:id', async (req, res) => {
     }
 });
 
-// 4. ROTA PARA LISTAR NOMES DAS PACIENTES (Corrigida)
+// 4. ROTA PARA LISTAR NOMES (Para o seletor de exames)
 app.get('/lista-nomes-pacientes', async (req, res) => {
     try {
-        // Buscamos as colunas exatamente como estão no seu MER
-        // Se o Neon der erro, tente remover as aspas duplas
-        const resultado = await pool.query('SELECT ID_PACIENTE, DS_NOME FROM DIM_PACIENTES ORDER BY DS_NOME ASC');
+        const resultado = await pool.query('SELECT id_paciente, ds_nome FROM dim_pacientes ORDER BY ds_nome ASC');
         res.json(resultado.rows);
     } catch (err) {
-        console.error("Erro na rota de nomes:", err);
-        res.status(500).send("Erro ao buscar nomes das pacientes.");
+        console.error("Erro na lista:", err.message);
+        res.status(500).send("Erro ao carregar pacientes.");
     }
 });
 
 // 5. ROTA PARA REGISTRAR EXAME (POST)
 app.post('/registrar-exame', async (req, res) => {
-    const { id_paciente, dt_exame, ds_tipo } = req.body;
+    // Recebemos os dados do formulário
+    const { id_paciente, dt_realizacao, ds_resultado } = req.body;
     
-    // Alinhado com o seu MER: ID_PACIENTE (FK), DT_EXAME e DS_TIPO_EXAME
+    // Query adequada ao seu MER
+    // Note: Usei ID_PACIENTE assumindo que ele é a sua Chave Estrangeira (FK)
     const query = `
-        INSERT INTO FAT_EXAMES_FEITOS (ID_PACIENTE, DT_EXAME, DS_TIPO_EXAME)
+        INSERT INTO FAT_EXAMES_FEITOS (ID_PACIENTE, DT_REALIZACAO, DS_RESULTADO)
         VALUES ($1, $2, $3)
     `;
     
     try {
-        await pool.query(query, [id_paciente, dt_exame, ds_tipo]);
+        await pool.query(query, [id_paciente, dt_realizacao, ds_resultado]);
         res.status(201).send("Exame registrado com sucesso!");
     } catch (err) {
-        console.error("Erro ao registrar exame:", err);
-        res.status(500).send("Erro no servidor ao salvar exame.");
+        // Se der erro, o console vai nos avisar exatamente qual coluna o banco não reconheceu
+        console.error("ERRO NO BANCO:", err.message);
+        res.status(500).send("Erro ao salvar: " + err.message);
     }
 });
 
