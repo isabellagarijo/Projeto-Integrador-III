@@ -105,7 +105,7 @@ app.get('/lista-agendamentos', async (req, res) => {
                 a.ID_AGENDAMENTOS, 
                 p.DS_NOME, 
                 a.DT_AGENDAMENTO, 
-                a.DS_PROCEDIMENTO
+                a.DS_STATUS,
             FROM FAT_AGENDAMENTOS a
             JOIN DIM_PACIENTES p ON a.ID_PACIENTE = p.ID_PACIENTE
             ORDER BY a.DT_AGENDAMENTO ASC
