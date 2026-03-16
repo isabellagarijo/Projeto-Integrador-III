@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard de Saúde - Agudos</title>
+    <style>
+        body { font-family: sans-serif; margin: 40px; background-color: #f4f4f9; }
+        .container { max-width: 1000px; margin: auto; }
+        /* Estilo para a busca */
+        #busca { width: 100%; padding: 12px; margin-bottom: 20px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; }
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #007bff; color: white; }
+        .btn-excluir { background-color: #dc3545; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; }
+        .btn-excluir:hover { background-color: #c82333; }
+        .btn-voltar { display: inline-block; margin-bottom: 20px; text-decoration: none; color: #007bff; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="index.html" class="btn-voltar">← Voltar para Cadastro</a>
+        <h1>Gestão de Pacientes</h1>
+        
+        <input type="text" id="busca" oninput="filtrarTabela()" placeholder="🔍 Pesquisar por nome ou bairro de Agudos...">
+
+        <table id="tabelaPacientes">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nome</th>
+                    <th>CPF</th>
+                    <th>Bairro</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                </tbody>
+        </table>
+    </div>
+
+    <script>
+        // Função para carregar os dados da API
+        async function carregarDados() {
+            const response = await fetch('http://localhost:3000/dashboard-dados');
+            const pacientes = await response.json();
+            const corpoTabela = document.querySelector('#tabelaPacientes tbody');
+
+            // Mapeia os dados nas colunas corretas (ID_PACIENTE, DS_NOME, DS_CPF, DS_BAIRRO)
+            corpoTabela.innerHTML = pacientes.map(p => `
+                <tr>
+                    <td>${p.id_paciente}</td>
+                    <td>${p.ds_nome}</td>
+                    <td>${p.ds_cpf}</td>
+                    <td>${p.ds_bairro}</td>
+                    <td>
+                        <button class="btn-excluir" onclick="excluirPaciente(${p.id_paciente})">Excluir</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Função de Filtro (Busca em tempo real)
+        function filtrarTabela() {
+            const termo = document.getElementById('busca').value.toLowerCase();
+            const linhas = document.querySelectorAll('#tabelaPacientes tbody tr');
+            
+            linhas.forEach(linha => {
+                const textoLinha = linha.innerText.toLowerCase();
+                // Mostra ou esconde a linha se encontrar o termo de busca
+                linha.style.display = textoLinha.includes(termo) ? '' : 'none';
+            });
+        }
+
+        // Função para Excluir Paciente
+        async function excluirPaciente(id) {
+            if (confirm("Deseja realmente excluir esta paciente?")) {
+                const response = await fetch(`http://localhost:3000/pacientes/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    alert("Paciente removida com sucesso!");
+                    carregarDados(); // Atualiza a lista automaticamente
+                } else {
+                    alert("Erro ao excluir. Verifique se há exames vinculados.");
+                }
+            }
+        }
+
+        // Inicializa o dashboard
+        carregarDados();
+    </script>
+</body>
+</html>
