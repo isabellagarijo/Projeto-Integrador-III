@@ -118,6 +118,25 @@ app.get('/lista-agendamentos', async (req, res) => {
     }
 });
 
+// 7. ROTA PARA CRIAR NOVO AGENDAMENTO (POST)
+app.post('/agendar-exame', async (req, res) => {
+    const { id_paciente, dt_agendamento, ds_status } = req.body;
+    
+    // Query seguindo fielmente o seu MER: ID_PACIENTE, DT_AGENDAMENTO e DS_STATUS
+    const query = `
+        INSERT INTO FAT_AGENDAMENTOS (ID_PACIENTE, DT_AGENDAMENTO, DS_STATUS)
+        VALUES ($1, $2, $3)
+    `;
+    
+    try {
+        await pool.query(query, [id_paciente, dt_agendamento, ds_status]);
+        res.status(201).send("Agendamento realizado com sucesso!");
+    } catch (err) {
+        console.error("ERRO AO AGENDAR NO TERMINAL:", err.message);
+        res.status(500).send("Erro ao salvar: " + err.message);
+    }
+});
+
 // Inicia o servidor na porta 3000
 app.listen(3000, () => {
     console.log("🚀 Servidor da UBS Agudos rodando em http://localhost:3000");

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Novo Agendamento - UBS Agudos</title>
+    <style>
+        body { font-family: sans-serif; max-width: 500px; margin: 40px auto; padding: 20px; background: #f0f2f5; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        select, input, button { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        button { background: #007bff; color: white; border: none; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>📅 Agendar Novo Exame</h2>
+        <form id="formAgendar">
+            <label>Paciente:</label>
+            <select id="selectPaciente" required>
+                <option value="">Carregando pacientes...</option>
+            </select>
+
+            <label>Data Prevista:</label>
+            <input type="date" id="dataAgendamento" required>
+
+            <label>Status do Agendamento:</label>
+            <input type="text" id="statusAgendamento" value="Pendente" required>
+
+            <button type="submit">Confirmar Agendamento</button>
+        </form>
+    </div>
+
+    <script>
+        // Carrega pacientes garantindo compatibilidade com nomes do Neon
+        async function carregarPacientes() {
+            try {
+                const res = await fetch('http://localhost:3000/lista-nomes-pacientes');
+                const pacientes = await res.json();
+                const select = document.getElementById('selectPaciente');
+                
+                select.innerHTML = '<option value="">-- Selecione uma Paciente --</option>' + 
+                    pacientes.map(p => {
+                        const id = p.id_paciente || p.ID_PACIENTE;
+                        const nome = p.ds_nome || p.DS_NOME;
+                        return `<option value="${id}">${nome}</option>`;
+                    }).join('');
+            } catch (err) {
+                console.error("Erro ao carregar lista:", err);
+            }
+        }
+
+        document.getElementById('formAgendar').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const dados = {
+                id_paciente: document.getElementById('selectPaciente').value,
+                dt_agendamento: document.getElementById('dataAgendamento').value,
+                ds_status: document.getElementById('statusAgendamento').value // Nome exato do seu MER
+            };
+
+            const response = await fetch('http://localhost:3000/agendar-exame', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(dados)
+            });
+
+            if (response.ok) {
+                alert("Agendamento realizado com sucesso!");
+                window.location.href = "ver_agendamentos.html";
+            } else {
+                alert("Erro ao agendar. Verifique o terminal do VS Code.");
+            }
+        });
+
+        carregarPacientes();
+    </script>
+</body>
+</html>
