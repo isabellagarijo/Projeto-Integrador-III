@@ -1,0 +1,25 @@
+# Ambientes Virtuais (Pastas pesadas que não devem subir)
+venv/
+.venv/
+env/
+bin/
+
+# Python (Arquivos temporários de compilação)
+__pycache__/
+*.pyc
+
+# Jupyter Notebook (Arquivos de checkpoint)
+.ipynb_checkpoints
+
+# VS Code (Configurações locais do editor)
+.vscode/
+
+# Dados e Logs (Arquivos que podem ser muito grandes)
+*.log
+*.csv
+*.sqlite
+data/
+
+# Sistema Operacional
+.DS_Store
+Thumbs.db
