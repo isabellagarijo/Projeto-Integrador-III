@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Registro de Exames - UBS Agudos</title>
+    <style>
+        body { font-family: sans-serif; max-width: 500px; margin: 40px auto; padding: 20px; background: #f0f2f5; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        select, input, button { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        button { background: #28a745; color: white; border: none; cursor: pointer; font-weight: bold; }
+        .btn-voltar { text-decoration: none; color: #007bff; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <a href="dashboard.html" class="btn-voltar">← Voltar ao Dashboard</a>
+        <h2>Registrar Realização de Exame</h2>
+        <form id="formExame">
+            <label>Selecione a Paciente:</label>
+            <select id="selectPaciente" required>
+                <option value="">Carregando pacientes...</option>
+            </select>
+
+            <label>Data do Exame:</label>
+            <input type="date" id="dataExame" required>
+
+            <label>Tipo de Exame:</label>
+            <input type="text" id="tipoExame" value="Papanicolau / Preventivo" required>
+
+            <button type="submit">Salvar Exame na Nuvem</button>
+        </form>
+    </div>
+
+    <script>
+        // Carrega as pacientes de Agudos assim que a página abre
+        async function carregarPacientes() {
+            const res = await fetch('http://localhost:3000/lista-nomes-pacientes');
+            const pacientes = await res.json();
+            const select = document.getElementById('selectPaciente');
+            
+            select.innerHTML = '<option value="">-- Selecione uma Paciente --</option>' + 
+                pacientes.map(p => {
+                    // Testeamos se o banco mandou em maiúsculo ou minúsculo
+                    const id = p.id_paciente || p.ID_PACIENTE;
+                    const nome = p.ds_nome || p.DS_NOME;
+                    return `<option value="${id}">${nome}</option>`;
+                }).join('');
+
+        }
+
+        document.getElementById('formExame').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const dados = {
+                id_paciente: document.getElementById('selectPaciente').value,
+                dt_exame: document.getElementById('dataExame').value,
+                ds_tipo: document.getElementById('tipoExame').value
+            };
+
+            const response = await fetch('http://localhost:3000/registrar-exame', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(dados)
+            });
+
+            if (response.ok) {
+                alert("Exame registrado com sucesso!");
+                e.target.reset();
+            } else {
+                alert("Erro ao registrar exame.");
+            }
+        });
+
+        carregarPacientes();
+    </script>
+</body>
+</html>
