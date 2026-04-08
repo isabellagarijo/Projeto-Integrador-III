@@ -2,54 +2,97 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <title>Agendamentos - UBS Agudos</title>
+    <title>Lista de Agendamentos - UBS Agudos</title>
     <style>
-        body { font-family: sans-serif; max-width: 900px; margin: 40px auto; padding: 20px; background: #f8f9fa; }
-        .tabela-container { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 40px auto; padding: 20px; background: #f4f7f6; }
+        .container { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.1); }
         table { width: 100%; border-collapse: collapse; margin-top: 20px; }
         th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
         th { background: #007bff; color: white; }
-        .btn-voltar { text-decoration: none; color: #007bff; font-weight: bold; }
+        .btn-realizado { background: #28a745; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 0.9em; }
+        .btn-realizado:hover { background: #218838; }
+        .btn-voltar { text-decoration: none; color: #007bff; font-weight: bold; margin-bottom: 20px; display: inline-block; }
     </style>
 </head>
 <body>
-    <div class="tabela-container">
+    <div class="container">
         <a href="dashboard.html" class="btn-voltar">← Voltar ao Dashboard</a>
-        <h2>📅 Lista de Agendamentos (UBS Agudos)</h2>
+        <h2>📅 Agendamentos Pendentes</h2>
+        
         <table>
             <thead>
                 <tr>
                     <th>Paciente</th>
-                    <th>Data do Agendamento</th>
-                    <th>Procedimento</th>
+                    <th>Data Marcada</th>
+                    <th>Status</th>
+                    <th>Ação</th>
                 </tr>
             </thead>
             <tbody id="corpoTabela">
-                <tr><td colspan="3">Buscando agendamentos...</td></tr>
+                <tr><td colspan="4">Carregando dados do Neon...</td></tr>
             </tbody>
         </table>
     </div>
 
     <script>
-        async function carregarAgendamentos() {
-            const res = await fetch('http://localhost:3000/lista-agendamentos');
-            const dados = await res.json();
-            const tabela = document.getElementById('corpoTabela');
+        async function carregarLista() {
+            try {
+                const res = await fetch('http://localhost:3000/lista-agendamentos');
+                const dados = await res.json();
+                const tabela = document.getElementById('corpoTabela');
 
-            if (dados.length === 0) {
-                tabela.innerHTML = '<tr><td colspan="3">Nenhum agendamento encontrado no Neon.</td></tr>';
-                return;
+                if (dados.length === 0) {
+                    tabela.innerHTML = '<tr><td colspan="4">Nenhum agendamento para Agudos.</td></tr>';
+                    return;
+                }
+
+                tabela.innerHTML = dados.map(a => `
+                    <tr>
+                        <td>${a.ds_nome}</td>
+                        <td>${new Date(a.dt_agendamento).toLocaleDateString('pt-BR')}</td>
+                        <td><strong>${a.ds_status}</strong></td>
+                        <td>
+                            <button class="btn-realizado" onclick="confirmarExame(${a.id_paciente || a.ID_PACIENTE}, '${a.ds_nome}')">
+                                ✅ Confirmar Realização
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                console.error(err);
+                document.getElementById('corpoTabela').innerHTML = '<tr><td colspan="4">Erro ao conectar com o servidor.</td></tr>';
             }
-
-            tabela.innerHTML = dados.map(a => `
-                <tr>
-                    <td>${a.ds_nome}</td>
-                    <td>${new Date(a.dt_agendamento).toLocaleDateString('pt-BR')}</td>
-                    <td>${a.ds_status}</td>
-                </tr>
-            `).join('');
         }
-        carregarAgendamentos();
+
+        async function confirmarExame(idPaciente, nomePaciente) {
+            if (!confirm(`Confirmar que ${nomePaciente} realizou o exame hoje?`)) return;
+
+            // Dados para a tabela FAT_EXAMES_FEITOS conforme seu MER
+            const dadosExame = {
+                id_paciente: idPaciente,
+                dt_realizacao: new Date().toISOString().split('T')[0], // Data de hoje
+                ds_resultado: "Aguardando Laudo"
+            };
+
+            try {
+                const res = await fetch('http://localhost:3000/registrar-exame', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(dadosExame)
+                });
+
+                if (res.ok) {
+                    alert("Sucesso! O exame foi registrado na tabela de Realizados.");
+                    // Aqui poderíamos adicionar uma lógica para mudar o status do agendamento para 'Concluído'
+                } else {
+                    alert("Erro ao registrar exame.");
+                }
+            } catch (err) {
+                alert("Erro de conexão.");
+            }
+        }
+
+        carregarLista();
     </script>
 </body>
 </html>
