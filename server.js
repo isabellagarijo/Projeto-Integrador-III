@@ -96,20 +96,19 @@ app.post('/registrar-exame', async (req, res) => {
     }
 });
 
-// 6. ROTA PARA LISTAR EXAMES AGENDADOS
+// 6. ROTA PARA LISTAR AGENDAMENTOS (Corrigida sem erro de sintaxe)
 app.get('/lista-agendamentos', async (req, res) => {
     try {
-        // SQL unindo Agendamentos com Pacientes
         const query = `
             SELECT 
                 a.ID_AGENDAMENTOS, 
                 p.DS_NOME, 
                 a.DT_AGENDAMENTO, 
-                a.DS_STATUS,
+                a.DS_STATUS
             FROM FAT_AGENDAMENTOS a
             JOIN DIM_PACIENTES p ON a.ID_PACIENTE = p.ID_PACIENTE
             ORDER BY a.DT_AGENDAMENTO ASC
-        `;
+        `; // Removida qualquer vírgula extra antes do FROM
         const resultado = await pool.query(query);
         res.json(resultado.rows);
     } catch (err) {
@@ -118,26 +117,18 @@ app.get('/lista-agendamentos', async (req, res) => {
     }
 });
 
-// 7. ROTA PARA CRIAR NOVO AGENDAMENTO (POST)
+// 7. ROTA PARA AGENDAR (POST)
 app.post('/agendar-exame', async (req, res) => {
     const { id_paciente, dt_agendamento, ds_status } = req.body;
-    
-    // Query seguindo fielmente o seu MER: ID_PACIENTE, DT_AGENDAMENTO e DS_STATUS
     const query = `
         INSERT INTO FAT_AGENDAMENTOS (ID_PACIENTE, DT_AGENDAMENTO, DS_STATUS)
         VALUES ($1, $2, $3)
     `;
-    
     try {
         await pool.query(query, [id_paciente, dt_agendamento, ds_status]);
-        res.status(201).send("Agendamento realizado com sucesso!");
+        res.status(201).send("Agendamento realizado!");
     } catch (err) {
         console.error("ERRO AO AGENDAR NO TERMINAL:", err.message);
         res.status(500).send("Erro ao salvar: " + err.message);
     }
-});
-
-// Inicia o servidor na porta 3000
-app.listen(3000, () => {
-    console.log("🚀 Servidor da UBS Agudos rodando em http://localhost:3000");
 });
