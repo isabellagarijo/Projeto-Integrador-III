@@ -3,16 +3,29 @@
 <head>
     <meta charset="UTF-8">
     <title>Lista de Agendamentos - UBS Agudos</title>
-    <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 40px auto; padding: 20px; background: #f4f7f6; }
-        .container { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.1); }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
-        th { background: #007bff; color: white; }
-        .btn-realizado { background: #28a745; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 0.9em; }
-        .btn-realizado:hover { background: #218838; }
-        .btn-voltar { text-decoration: none; color: #007bff; font-weight: bold; margin-bottom: 20px; display: inline-block; }
-    </style>
+<style>
+    /* Estilos para as "Badges" de Status */
+    .status-badge { 
+        padding: 5px 10px; 
+        border-radius: 15px; 
+        font-size: 0.85em; 
+        font-weight: bold;
+        text-transform: uppercase;
+    }
+    .status-badge.pendente { background: #ffeeba; color: #856404; }
+    .status-badge.realizado { background: #d4edda; color: #155724; }
+
+    /* Estilo para o botão */
+    .btn-realizado { 
+        background: #28a745; 
+        color: white; 
+        border: none; 
+        padding: 6px 12px; 
+        border-radius: 4px; 
+        cursor: pointer; 
+    }
+    .btn-realizado:hover { background: #218838; }
+</style>
 </head>
 <body>
     <div class="container">
@@ -46,22 +59,27 @@
                     return;
                 }
 
-                tabela.innerHTML = dados.map(a => `
-                    <tr>
-                        <td>${a.ds_nome}</td>
-                        <td>${new Date(a.dt_agendamento).toLocaleDateString('pt-BR')}</td>
-                        <td><strong>${a.ds_status}</strong></td>
-                        <td>
-                            <button class="btn-realizado" onclick="confirmarExame(${a.id_paciente || a.ID_PACIENTE}, '${a.ds_nome}')">
-                                ✅ Confirmar Realização
-                            </button>
-                        </td>
-                    </tr>
-                `).join('');
-            } catch (err) {
-                console.error(err);
-                document.getElementById('corpoTabela').innerHTML = '<tr><td colspan="4">Erro ao conectar com o servidor.</td></tr>';
-            }
+                tabela.innerHTML = dados.map(a => {
+                    // Identificamos os dados (ajustado para maiúsculas/minúsculas do Neon)
+                    const idAgend = a.id_agendamentos || a.ID_AGENDAMENTOS;
+                    const idPac = a.id_paciente || a.ID_PACIENTE;
+                    const status = a.ds_status || a.DS_STATUS || 'Pendente';
+                    const nome = a.ds_nome || a.DS_NOME;
+
+                    // Lógica visual: Se já foi realizado, mostra selo. Se não, mostra botão.
+                    const acaoHtml = status === 'Realizado' 
+                        ? '<span style="color: #28a745; font-weight: bold;">✅ Compareceu</span>' 
+                        : `<button class="btn-realizado" onclick="confirmarExame(${idAgend}, ${idPac}, '${nome}')">Confirmar Realização</button>`;
+
+                    return `
+                        <tr>
+                            <td>${nome}</td>
+                            <td>${new Date(a.dt_agendamento || a.DT_AGENDAMENTO).toLocaleDateString('pt-BR')}</td>
+                            <td><span class="status-badge ${status.toLowerCase()}">${status}</span></td>
+                            <td>${acaoHtml}</td>
+                        </tr>
+                    `;
+}).join('');
         }
 
         async function confirmarExame(idPaciente, nomePaciente) {
@@ -92,7 +110,36 @@
             }
         }
 
-        carregarLista();
+        carregarLista();-
+
+        async function confirmarExame(idAgendamento, idPaciente, nomePaciente) {
+    if (!confirm(`Confirmar que ${nomePaciente} realizou o exame?`)) return;
+
+    try {
+        // Passo 1: Registra na tabela de EXAMES FEITOS
+        await fetch('http://localhost:3000/registrar-exame', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                id_paciente: idPaciente,
+                dt_realizacao: new Date().toISOString().split('T')[0],
+                ds_resultado: "Aguardando Laudo"
+            })
+        });
+
+        // Passo 2: Atualiza o status na tabela de AGENDAMENTOS no Neon
+        await fetch(`http://localhost:3000/atualizar-status-agendamento/${idAgendamento}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'Realizado' })
+        });
+
+        alert("Check-in realizado com sucesso!");
+        carregarLista(); // Atualiza a tela na hora!
+    } catch (err) {
+        alert("Erro ao processar o comparecimento.");
+    }
+}
     </script>
 </body>
 </html>
