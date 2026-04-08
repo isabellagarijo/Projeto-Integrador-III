@@ -48,76 +48,50 @@
     </div>
 
     <script>
-        async function carregarLista() {
-            try {
-                const res = await fetch('http://localhost:3000/lista-agendamentos');
-                const dados = await res.json();
-                const tabela = document.getElementById('corpoTabela');
+async function carregarLista() {
+    try {
+        const res = await fetch('http://localhost:3000/lista-agendamentos');
+        const dados = await res.json();
+        const tabela = document.getElementById('corpoTabela');
 
-                if (dados.length === 0) {
-                    tabela.innerHTML = '<tr><td colspan="4">Nenhum agendamento para Agudos.</td></tr>';
-                    return;
-                }
-
-                tabela.innerHTML = dados.map(a => {
-                    // Identificamos os dados (ajustado para maiúsculas/minúsculas do Neon)
-                    const idAgend = a.id_agendamentos || a.ID_AGENDAMENTOS;
-                    const idPac = a.id_paciente || a.ID_PACIENTE;
-                    const status = a.ds_status || a.DS_STATUS || 'Pendente';
-                    const nome = a.ds_nome || a.DS_NOME;
-
-                    // Lógica visual: Se já foi realizado, mostra selo. Se não, mostra botão.
-                    const acaoHtml = status === 'Realizado' 
-                        ? '<span style="color: #28a745; font-weight: bold;">✅ Compareceu</span>' 
-                        : `<button class="btn-realizado" onclick="confirmarExame(${idAgend}, ${idPac}, '${nome}')">Confirmar Realização</button>`;
-
-                    return `
-                        <tr>
-                            <td>${nome}</td>
-                            <td>${new Date(a.dt_agendamento || a.DT_AGENDAMENTO).toLocaleDateString('pt-BR')}</td>
-                            <td><span class="status-badge ${status.toLowerCase()}">${status}</span></td>
-                            <td>${acaoHtml}</td>
-                        </tr>
-                    `;
-}).join('');
+        if (dados.length === 0) {
+            tabela.innerHTML = '<tr><td colspan="4">Nenhum agendamento para Agudos.</td></tr>';
+            return;
         }
 
-        async function confirmarExame(idPaciente, nomePaciente) {
-            if (!confirm(`Confirmar que ${nomePaciente} realizou o exame hoje?`)) return;
+        tabela.innerHTML = dados.map(a => {
+            // Pegamos os IDs e Nomes independente de estarem em maiúsculo ou minúsculo
+            const idAgend = a.id_agendamentos || a.ID_AGENDAMENTOS;
+            const idPac = a.id_paciente || a.ID_PACIENTE;
+            const status = a.ds_status || a.DS_STATUS || 'Pendente';
+            const nome = a.ds_nome || a.DS_NOME;
 
-            // Dados para a tabela FAT_EXAMES_FEITOS conforme seu MER
-            const dadosExame = {
-                id_paciente: idPaciente,
-                dt_realizacao: new Date().toISOString().split('T')[0], // Data de hoje
-                ds_resultado: "Aguardando Laudo"
-            };
+            // Lógica visual: Se status for Realizado, mostra o check verde.
+            const acaoHtml = status === 'Realizado' 
+                ? '<span style="color: #28a745; font-weight: bold;">✅ Compareceu</span>' 
+                : `<button class="btn-realizado" onclick="confirmarExame(${idAgend}, ${idPac}, '${nome}')">Confirmar Realização</button>`;
 
-            try {
-                const res = await fetch('http://localhost:3000/registrar-exame', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(dadosExame)
-                });
+            return `
+                <tr>
+                    <td>${nome}</td>
+                    <td>${new Date(a.dt_agendamento || a.DT_AGENDAMENTO).toLocaleDateString('pt-BR')}</td>
+                    <td><span class="status-badge ${status.toLowerCase()}">${status}</span></td>
+                    <td>${acaoHtml}</td>
+                </tr>
+            `;
+        }).join('');
+    } catch (err) {
+        console.error("Erro ao carregar lista:", err);
+        document.getElementById('corpoTabela').innerHTML = '<tr><td colspan="4">Erro ao conectar com o servidor.</td></tr>';
+    }
+}
 
-                if (res.ok) {
-                    alert("Sucesso! O exame foi registrado na tabela de Realizados.");
-                    // Aqui poderíamos adicionar uma lógica para mudar o status do agendamento para 'Concluído'
-                } else {
-                    alert("Erro ao registrar exame.");
-                }
-            } catch (err) {
-                alert("Erro de conexão.");
-            }
-        }
-
-        carregarLista();-
-
-        async function confirmarExame(idAgendamento, idPaciente, nomePaciente) {
-    if (!confirm(`Confirmar que ${nomePaciente} realizou o exame?`)) return;
+async function confirmarExame(idAgendamento, idPaciente, nomePaciente) {
+    if (!confirm(`Confirmar que ${nomePaciente} realizou o exame hoje?`)) return;
 
     try {
-        // Passo 1: Registra na tabela de EXAMES FEITOS
-        await fetch('http://localhost:3000/registrar-exame', {
+        // PASSO 1: Registrar na tabela de EXAMES FEITOS
+        const resExame = await fetch('http://localhost:3000/registrar-exame', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -127,19 +101,27 @@
             })
         });
 
-        // Passo 2: Atualiza o status na tabela de AGENDAMENTOS no Neon
-        await fetch(`http://localhost:3000/atualizar-status-agendamento/${idAgendamento}`, {
+        // PASSO 2: Atualizar o status para 'Realizado' na tabela de AGENDAMENTOS
+        const resStatus = await fetch(`http://localhost:3000/atualizar-status-agendamento/${idAgendamento}`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ status: 'Realizado' })
         });
 
-        alert("Check-in realizado com sucesso!");
-        carregarLista(); // Atualiza a tela na hora!
+        if (resExame.ok && resStatus.ok) {
+            alert("Sucesso! Comparecimento registrado e histórico salvo.");
+            carregarLista(); // Atualiza a tabela visualmente
+        } else {
+            alert("Ocorreu um erro em uma das tabelas. Verifique o console.");
+        }
     } catch (err) {
-        alert("Erro ao processar o comparecimento.");
+        console.error("Erro no processo:", err);
+        alert("Erro de conexão com o servidor.");
     }
 }
+
+// Inicia a lista ao carregar a página
+carregarLista();
     </script>
 </body>
 </html>
