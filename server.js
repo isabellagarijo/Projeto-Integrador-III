@@ -38,7 +38,12 @@ app.get('/lista-nomes-pacientes', async (req, res) => {
 app.get('/lista-agendamentos', async (req, res) => {
     try {
         const query = `
-            SELECT a.ID_AGENDAMENTOS, p.DS_NOME, a.DT_AGENDAMENTO, a.DS_STATUS 
+            SELECT 
+                a.ID_AGENDAMENTOS, 
+                a.ID_PACIENTE, -- ADICIONE ESTA LINHA AQUI!
+                p.DS_NOME, 
+                a.DT_AGENDAMENTO, 
+                a.DS_STATUS 
             FROM FAT_AGENDAMENTOS a 
             JOIN DIM_PACIENTES p ON a.ID_PACIENTE = p.ID_PACIENTE 
             ORDER BY a.DT_AGENDAMENTO ASC`;
