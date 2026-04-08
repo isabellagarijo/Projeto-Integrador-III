@@ -118,13 +118,12 @@ app.delete('/remover-exame-errado/:idPaciente', async (req, res) => {
 // Rota COMPLETA para o Dashboard
 app.get('/lista-pacientes-completa', async (req, res) => {
     try {
-        const resultado = await pool.query(
-            'SELECT ID_PACIENTE, DS_NOME, NR_CPF, DS_BAIRRO FROM DIM_PACIENTES ORDER BY DS_NOME ASC'
-        );
+        const query = 'SELECT ID_PACIENTE, DS_NOME, NR_CPF, DS_BAIRRO FROM DIM_PACIENTES ORDER BY DS_NOME ASC';
+        const resultado = await pool.query(query);
+        console.log("Dados enviados para o Dashboard:", resultado.rows.length); // Log para você ver no VS Code
         res.json(resultado.rows);
     } catch (err) {
-        console.error("Erro no Dashboard:", err.message);
-        res.status(500).send("Erro ao carregar banco.");
+        res.status(500).send(err.message);
     }
 });
 
