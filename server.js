@@ -100,6 +100,21 @@ app.patch('/atualizar-status-agendamento/:id', async (req, res) => {
     }
 });
 
+// Rota para remover um registro de exame (caso tenha sido erro)
+app.delete('/remover-exame-errado/:idPaciente', async (req, res) => {
+    const { idPaciente } = req.params;
+    try {
+        // Remove o registro mais recente daquele paciente para limpar os dados
+        await pool.query(
+            'DELETE FROM FAT_EXAMES_FEITOS WHERE ID_PACIENTE = $1 AND DT_REALIZACAO = CURRENT_DATE',
+            [idPaciente]
+        );
+        res.send("Registro removido.");
+    } catch (err) {
+        res.status(500).send(err.message);
+    }
+});
+
 // LIGA O SERVIDOR
 const PORT = 3000;
 app.listen(PORT, () => {

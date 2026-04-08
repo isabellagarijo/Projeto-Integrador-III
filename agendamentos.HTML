@@ -4,27 +4,28 @@
     <meta charset="UTF-8">
     <title>Lista de Agendamentos - UBS Agudos</title>
 <style>
-    /* Estilos para as "Badges" de Status */
-    .status-badge { 
-        padding: 5px 10px; 
-        border-radius: 15px; 
-        font-size: 0.85em; 
-        font-weight: bold;
-        text-transform: uppercase;
-    }
-    .status-badge.pendente { background: #ffeeba; color: #856404; }
-    .status-badge.realizado { background: #d4edda; color: #155724; }
+    .btn-falta {
+    background: #ffc107;
+    color: #212529;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    margin-left: 5px;
+}
 
-    /* Estilo para o botão */
-    .btn-realizado { 
-        background: #28a745; 
-        color: white; 
-        border: none; 
-        padding: 6px 12px; 
-        border-radius: 4px; 
-        cursor: pointer; 
-    }
-    .btn-realizado:hover { background: #218838; }
+.btn-desfazer {
+    background: #6c757d;
+    color: white;
+    border: none;
+    padding: 4px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.75rem;
+}
+
+.status-badge.faltoso { background: #f8d7da; color: #721c24; }
 </style>
 </head>
 <body>
@@ -54,22 +55,32 @@ async function carregarLista() {
         const dados = await res.json();
         const tabela = document.getElementById('corpoTabela');
 
-        if (dados.length === 0) {
-            tabela.innerHTML = '<tr><td colspan="4">Nenhum agendamento para Agudos.</td></tr>';
-            return;
-        }
-
         tabela.innerHTML = dados.map(a => {
-            // Pegamos os IDs e Nomes independente de estarem em maiúsculo ou minúsculo
             const idAgend = a.id_agendamentos || a.ID_AGENDAMENTOS;
             const idPac = a.id_paciente || a.ID_PACIENTE;
             const status = a.ds_status || a.DS_STATUS || 'Pendente';
             const nome = a.ds_nome || a.DS_NOME;
 
-            // Lógica visual: Se status for Realizado, mostra o check verde.
-            const acaoHtml = status === 'Realizado' 
-                ? '<span style="color: #28a745; font-weight: bold;">✅ Compareceu</span>' 
-                : `<button class="btn-realizado" onclick="confirmarExame(${idAgend}, ${idPac}, '${nome}')">Confirmar Realização</button>`;
+            let acaoHtml = '';
+
+            if (status === 'Realizado') {
+                acaoHtml = `
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <span style="color: #28a745; font-weight: bold;">✅ Realizado</span>
+                        <button onclick="voltarParaPendente(${idAgend}, ${idPac}, 'Realizado')" class="btn-desfazer">🔄 Desfazer</button>
+                    </div>`;
+            } else if (status === 'Faltoso') {
+                acaoHtml = `
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <span style="color: #dc3545; font-weight: bold;">❌ Faltou</span>
+                        <button onclick="voltarParaPendente(${idAgend}, ${idPac}, 'Faltoso')" class="btn-desfazer">🔄 Desfazer</button>
+                    </div>`;
+            } else {
+                acaoHtml = `
+                    <button class="btn-realizado" onclick="confirmarExame(${idAgend}, ${idPac}, '${nome}')">✅ Realizado</button>
+                    <button class="btn-falta" onclick="marcarFalta(${idAgend}, '${nome}')">❌ Faltou</button>
+                `;
+            }
 
             return `
                 <tr>
@@ -80,47 +91,48 @@ async function carregarLista() {
                 </tr>
             `;
         }).join('');
-    } catch (err) {
-        console.error("Erro ao carregar lista:", err);
-        document.getElementById('corpoTabela').innerHTML = '<tr><td colspan="4">Erro ao conectar com o servidor.</td></tr>';
-    }
+    } catch (err) { console.error(err); }
 }
 
-async function confirmarExame(idAgendamento, idPaciente, nomePaciente) {
-    if (!confirm(`Confirmar que ${nomePaciente} realizou o exame hoje?`)) return;
-
-    try {
-        // PASSO 1: Registrar na tabela de EXAMES FEITOS
-        const resExame = await fetch('http://localhost:3000/registrar-exame', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                id_paciente: idPaciente,
-                dt_realizacao: new Date().toISOString().split('T')[0],
-                ds_resultado: "Aguardando Laudo"
-            })
-        });
-
-        // PASSO 2: Atualizar o status para 'Realizado' na tabela de AGENDAMENTOS
-        const resStatus = await fetch(`http://localhost:3000/atualizar-status-agendamento/${idAgendamento}`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status: 'Realizado' })
-        });
-
-        if (resExame.ok && resStatus.ok) {
-            alert("Sucesso! Comparecimento registrado e histórico salvo.");
-            carregarLista(); // Atualiza a tabela visualmente
-        } else {
-            alert("Ocorreu um erro em uma das tabelas. Verifique o console.");
-        }
-    } catch (err) {
-        console.error("Erro no processo:", err);
-        alert("Erro de conexão com o servidor.");
-    }
+// FUNÇÃO 1: MARCAR COMO REALIZADO
+async function confirmarExame(idAgend, idPac, nome) {
+    if (!confirm(`Confirmar realização para ${nome}?`)) return;
+    await fetch('http://localhost:3000/registrar-exame', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ id_paciente: idPac, dt_realizacao: new Date().toISOString().split('T')[0], ds_resultado: "Aguardando" })
+    });
+    await atualizarStatus(idAgend, 'Realizado');
 }
 
-// Inicia a lista ao carregar a página
+// FUNÇÃO 2: MARCAR FALTA
+async function marcarFalta(idAgend, nome) {
+    if (!confirm(`Marcar falta para ${nome}?`)) return;
+    await atualizarStatus(idAgend, 'Faltoso');
+}
+
+// FUNÇÃO 3: VOLTAR PARA PENDENTE (O "DESCLICAR")
+async function voltarParaPendente(idAgend, idPac, statusAtual) {
+    if (!confirm("Deseja desfazer essa marcação e voltar para Pendente?")) return;
+
+    if (statusAtual === 'Realizado') {
+        // Se era realizado, limpamos o registro da tabela de exames feitos também
+        await fetch(`http://localhost:3000/remover-exame-errado/${idPac}`, { method: 'DELETE' });
+    }
+    
+    await atualizarStatus(idAgend, 'Pendente');
+}
+
+// FUNÇÃO AUXILIAR PARA O PATCH
+async function atualizarStatus(id, novoStatus) {
+    await fetch(`http://localhost:3000/atualizar-status-agendamento/${id}`, {
+        method: 'PATCH',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ status: novoStatus })
+    });
+    carregarLista();
+}
+
 carregarLista();
     </script>
 </body>

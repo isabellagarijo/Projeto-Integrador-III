@@ -90,5 +90,38 @@
         // Inicializa o dashboard
         carregarDados();
     </script>
+
+    <script>
+    async function carregarDashboard() {
+        try {
+            // Chama a rota que criamos no server.js
+            const res = await fetch('http://localhost:3000/lista-pacientes-completa');
+            const pacientes = await res.json();
+            const corpoTabela = document.getElementById('corpoTabelaPacientes');
+
+            if (pacientes.length === 0) {
+                corpoTabela.innerHTML = '<tr><td colspan="5">Nenhuma paciente cadastrada em Agudos.</td></tr>';
+                return;
+            }
+
+            corpoTabela.innerHTML = pacientes.map(p => `
+                <tr>
+                    <td>${p.id_paciente || p.ID_PACIENTE}</td>
+                    <td>${p.ds_nome || p.DS_NOME}</td>
+                    <td>${p.nr_cpf || p.NR_CPF || '---'}</td>
+                    <td>${p.ds_bairro || p.DS_BAIRRO || 'Centro'}</td>
+                    <td>
+                        <button onclick="verDetalhes(${p.id_paciente || p.ID_PACIENTE})" class="btn-detalhes">🔍 Detalhes</button>
+                    </td>
+                </tr>
+            `).join('');
+        } catch (err) {
+            console.error("Erro ao carregar dashboard:", err);
+        }
+    }
+
+    // Executa a função assim que a página carrega
+    carregarDashboard();
+</script>
 </body>
 </html>
