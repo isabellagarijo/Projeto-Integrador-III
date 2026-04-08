@@ -84,6 +84,22 @@ app.post('/registrar-exame', async (req, res) => {
     }
 });
 
+// Confirmação de realização do exame (Rota para atualizar o status do agendamento)
+app.patch('/atualizar-status-agendamento/:id', async (req, res) => {
+    const { id } = req.params;
+    const { status } = req.body;
+    try {
+        await pool.query(
+            'UPDATE FAT_AGENDAMENTOS SET DS_STATUS = $1 WHERE ID_AGENDAMENTOS = $2',
+            [status, id]
+        );
+        res.send("Status atualizado com sucesso!");
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).send("Erro ao atualizar status.");
+    }
+});
+
 // LIGA O SERVIDOR
 const PORT = 3000;
 app.listen(PORT, () => {
