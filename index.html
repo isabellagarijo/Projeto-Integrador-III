@@ -2,44 +2,483 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <title>Cadastro de Pacientes - Agudos</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UBS Agudos - Hub de Saúde</title>
     <style>
-        body { font-family: sans-serif; max-width: 500px; margin: 20px auto; padding: 20px; }
-        input { width: 100%; padding: 8px; margin: 10px 0; display: block; }
-        button { background: #007bff; color: white; padding: 10px; border: none; width: 100%; cursor: pointer; }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        :root { --primary: #007bff; --sidebar-bg: #102a43; --bg: #f0f4f8; --success: #28a745; --danger: #dc3545; --warning: #ffc107; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); margin: 0; display: flex; min-height: 100vh; }
+
+        .sidebar { width: 260px; background: var(--sidebar-bg); color: white; padding: 20px; position: fixed; height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; }
+        .nav-btn { background: transparent; border: none; color: #bcccdc; padding: 12px; text-align: left; cursor: pointer; border-radius: 10px; font-weight: 600; margin-bottom: 8px; }
+        .nav-btn.active { background: var(--primary); color: white; }
+        .btn-cadastro-destaque { background: #243b53; color: white; margin-top: auto; border: 1px dashed #486581; margin-bottom: 50px; text-align: center; padding: 15px; cursor: pointer; border-radius: 10px; }
+
+        .main-content { margin-left: 260px; padding: 40px; width: calc(100% - 260px); }
+        .view-section { display: none; }
+        .view-section.active { display: block; }
+        .card { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
+
+        /* KPI CARDS - LADO A LADO */
+        .kpi-container { display: flex; gap: 20px; margin-bottom: 30px; }
+        .kpi-card { background: #f8fafc; padding: 20px; border-radius: 15px; flex: 1; border-left: 5px solid var(--primary); box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .kpi-card h3 { margin: 10px 0 0 0; font-size: 1.8rem; }
+        .kpi-card small { color: #627d98; font-weight: 700; text-transform: uppercase; }
+
+        table { width: 100%; border-collapse: separate; border-spacing: 0 10px; }
+        td { background: #f9fafb; padding: 15px; border: none; font-size: 0.9rem; }
+        td:first-child { border-radius: 12px 0 0 12px; font-weight: 600; }
+        td:last-child { border-radius: 0 12px 12px 0; }
+
+        .risco-ponto { height: 10px; width: 10px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+        .risco-verde { background-color: var(--success); }
+        .risco-vermelho { background-color: var(--danger); }
+
+        .status-badge { padding: 5px 12px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+        /* CORES QUE VOCÊ GOSTOU */
+        .status-badge.pendente { background: #fff3bf; color: #947100; }
+        .status-badge.realizado { background: #d3f9d8; color: #1e7e34; }
+        .status-badge.faltoso { background: #ffe3e3; color: #e03131; }
+
+        .btn-circle { width: 32px; height: 32px; border-radius: 50%; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+        .btn-lupa-mini { background: none; border: none; cursor: pointer; font-size: 1rem; opacity: 0.6; }
+        
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); }
+        .modal-content { background: white; margin: 3% auto; padding: 30px; border-radius: 24px; width: 90%; max-width: 750px; max-height: 85vh; overflow-y: auto; position: relative; }
+        .close { position: absolute; right: 20px; top: 15px; font-size: 24px; cursor: pointer; color: #aaa; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        input, select { padding: 12px; border: 1px solid #dee2e6; border-radius: 10px; width: 100%; box-sizing: border-box; }
+        h4 { grid-column: span 2; margin: 15px 0 5px; color: var(--primary); border-bottom: 1px solid #eee; }
     </style>
 </head>
 <body>
-    <h2>Cadastro de Paciente</h2>
-    <form id="formPaciente">
-        <input type="text" id="nome" placeholder="Nome Completo" required>
-        <input type="text" id="cpf" placeholder="CPF (Ex: 123.456.789-00)" required>
-        <input type="text" id="cns" placeholder="Cartão SUS" required>
-        <input type="date" id="nascimento" required>
-        <input type="text" id="bairro" placeholder="Bairro em Agudos" required>
-        <button type="submit">Cadastrar na Nuvem</button>
-    </form>
+
+    <nav class="sidebar">
+        <h2>UBS Agudos | PI III</h2>
+        <button onclick="mudarAba('gestao')" class="nav-btn active">👥 Pacientes</button>
+        <button onclick="mudarAba('agendamentos')" class="nav-btn">📅 Agendamentos</button>
+        <button onclick="mudarAba('agendar-novo')" class="nav-btn">➕ Agendar</button>
+        <button onclick="mudarAba('busca-ativa')" class="nav-btn">📊 Busca Ativa</button>
+        <div onclick="abrirModalCadastro()" class="btn-cadastro-destaque">📝 Cadastrar Paciente</div>
+    </nav>
+
+    <main class="main-content">
+        <section id="gestao" class="view-section active">
+            <div class="card">
+                <h2>Lista de Pacientes</h2>
+                <select id="filtroStatusVital" onchange="carregarDashboard()" style="margin-bottom: 15px; width: 200px;">
+                    <option value="TODAS">Todas</option>
+                    <option value="Ativa" selected>Apenas Ativas</option>
+                    <option value="Falecida">Falecidas</option>
+                    <option value="Mudou-se">Mudaram-se</option>
+                </select>
+                <table>
+                    <thead>
+    <tr>
+        <th>Nome</th>
+        <th>Idade</th>
+        <th>CPF</th>
+        <th>Bairro</th>
+        <th>Último Exame</th>
+        <th style="text-align:center;">Risco</th>
+        <th style="text-align:center;">Contato</th> <th style="text-align:right;">Ação</th>
+    </tr>
+</thead>
+                    <tbody id="corpoTabelaPacientes"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="agendamentos" class="view-section">
+            <div class="card">
+                <h2>Lista de Chamada</h2>
+                <table>
+                    <thead><tr><th>Paciente</th><th>Data</th><th>Status</th><th>Presença</th></tr></thead>
+                    <tbody id="corpoTabelaAgendamentos"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="busca-ativa" class="view-section">
+            <div class="card">
+                <h2>📊 Inteligência de Dados</h2>
+                <div class="kpi-container">
+                    <div class="kpi-card"><small>TOTAL MULHERES</small><h3 id="stat-total">0</h3></div>
+                    <div class="kpi-card" style="border-left-color: var(--success);"><small>EXAMES EM DIA</small><h3 id="stat-realizados">0</h3></div>
+                    <div class="kpi-card" style="border-left-color: var(--danger);"><small>ALERTAS / FALTAS</small><h3 id="stat-alertas">0</h3></div>
+                </div>
+                <h3>🚨 Prioridade de Contato</h3>
+                <table>
+                    <thead><tr><th>Paciente</th><th>Telefone</th><th>Bairro</th><th>Ação</th></tr></thead>
+                    <tbody id="corpoBuscaAtiva"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="agendar-novo" class="view-section">
+            <div class="card" style="max-width: 500px; margin: auto;">
+                <h2 style="text-align: center;">Agendamento</h2>
+                <form id="formAgendamento">
+                    <label>Paciente:</label><select id="selectPaciente" required></select>
+                    <label>Local de Realização (UBS/ESF):</label>
+                    <select id="localAgendamento" required>
+                       <option value="">Carregando unidades...</option>
+                    </select>
+                    <label>Data:</label><input type="date" id="dataAgendamento" required>
+                    <button type="submit" style="width: 100%; padding: 15px; background: var(--primary); color: white; border: none; border-radius: 12px; cursor: pointer; font-weight: bold; margin-top: 10px;">Salvar</button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <div id="modalCadastro" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="fecharModal()">&times;</span>
+            <h2 id="tituloModalCadastro">Novo Cadastro</h2>
+            <form id="formCadastro">
+                <div class="form-grid">
+                    <h4>Identificação</h4>
+                    <input type="text" id="nome" placeholder="Nome Completo *" required style="grid-column: span 2;">
+                    <input type="date" id="dt_nascimento" required>
+                    <input type="text" id="cpf" placeholder="CPF *" required>
+                    <input type="text" id="nr_sus" placeholder="Cartão SUS *" required>
+                    <input type="text" id="telefone" placeholder="Telefone *" required>
+                    <input type="email" id="email" placeholder="E-mail">
+                    <select id="status_vital" required>
+                        <option value="Ativa">Ativa</option>
+                        <option value="Falecida">Falecida</option>
+                        <option value="Mudou-se">Mudou-se</option>
+                    </select>
+                    <h4>Responsável / Endereço</h4>
+                    <input type="text" id="nm_responsavel" placeholder="Nome do Responsável">
+                    <input type="text" id="ds_parentesco" placeholder="Parentesco">
+                    <input type="text" id="tel_responsavel" placeholder="Telefone Responsável" style="grid-column: span 2;">
+                    <input type="text" id="cep" placeholder="CEP *" required onblur="buscarEndereco(this.value)">
+                    <input type="text" id="endereco" placeholder="Rua *" required>
+                    <input type="text" id="numero" placeholder="Nº *" required>
+                    <input type="text" id="bairro" placeholder="Bairro *" required>
+                    <input type="text" id="cidade" value="Agudos"><input type="text" id="uf" value="SP">
+                </div>
+                <button type="submit" style="margin-top: 25px; width: 100%; padding: 15px; background: var(--primary); color: white; border: none; border-radius: 12px; font-weight: bold; cursor: pointer;">Finalizar</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="modalHistorico" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="fecharHistorico()">&times;</span>
+            <div style="display: flex; justify-content: space-between;">
+                <h2 id="modal-titulo">Prontuário</h2>
+                <button id="btn-abrir-edicao" style="background: #e3f2fd; color: #1976d2; border: none; padding: 8px 15px; border-radius: 8px; cursor: pointer; font-weight: 600;">✏️ Editar</button>
+            </div>
+            <div id="modal-corpo-detalhes" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; background: #f8fafc; padding: 20px; border-radius: 15px; margin-top: 15px;"></div>
+            <hr>
+            <h3>Histórico de Exames</h3>
+            <div id="modal-lista-exames"></div>
+        </div>
+    </div>
 
     <script>
-        document.getElementById('formPaciente').addEventListener('submit', async (e) => {
+        function calcularIdade(data) {
+            if (!data) return "--";
+            const nasc = new Date(data);
+            const hoje = new Date();
+            let idade = hoje.getFullYear() - nasc.getFullYear();
+            if (hoje.getMonth() < nasc.getMonth() || (hoje.getMonth() === nasc.getMonth() && hoje.getDate() < nasc.getDate())) idade--;
+            return isNaN(idade) ? "--" : idade + " anos";
+        }
+
+// --- CORREÇÃO DA FUNÇÃO DE NAVEGAÇÃO ---
+        function mudarAba(idAba) {
+            // 1. Remove o 'active' de todas as seções e botões
+            document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+
+            // 2. Ativa a seção clicada
+            const secaoDestino = document.getElementById(idAba);
+            if (secaoDestino) {
+                secaoDestino.classList.add('active');
+            }
+
+            // 3. Gatilhos de carregamento de dados
+            if (idAba === 'gestao') carregarDashboard();
+            if (idAba === 'agendamentos') carregarLista();
+            if (idAba === 'busca-ativa') carregarBuscaAtiva();
+            
+            // IMPORTANTE: Aqui é onde chamamos as UBS do banco!
+            if (idAba === 'agendar-novo') {
+                carregarPacientesSelect();
+                carregarUBSSelect(); // Isso faz o "Carregando..." sumir e aparecer a lista
+            }
+        }
+
+        async function carregarDashboard() {
+            const res = await fetch('http://localhost:3000/lista-pacientes-completa');
+            let dados = await res.json();
+            const filtro = document.getElementById('filtroStatusVital').value;
+            if (filtro !== "TODAS") dados = dados.filter(p => (p.ds_status || p.DS_STATUS || 'Ativa') === filtro);
+
+            document.getElementById('corpoTabelaPacientes').innerHTML = dados.map(p => {
+                const id = p.id_paciente || p.ID_PACIENTE;
+                const ult = p.ultimo_exame || p.ULTIMO_EXAME;
+                let r = 'risco-vermelho';
+                if(ult) r = (new Date() - new Date(ult)) / (1000*60*60*24*30.44) <= 36 ? 'risco-verde' : 'risco-vermelho';
+                
+                return `<tr>
+                    <td>${p.ds_nome || p.DS_NOME} ${ (p.ds_status || p.DS_STATUS) === 'Falecida' ? '💀' : '' }</td>
+                    <td>${calcularIdade(p.dt_nascimento || p.DT_NASCIMENTO)}</td>
+                    <td>${p.ds_cpf || p.DS_CPF || '---'}</td>
+                    <td>${p.ds_bairro || p.DS_BAIRRO}</td>
+                    <td>${ult ? new Date(ult).toLocaleDateString() : 'Nunca'}</td>
+                    <td style="text-align:center"><span class="risco-ponto ${r}"></span></td>
+                    <td><button class="btn-lupa-mini" onclick="verHistorico(${id})">🔍</button></td>
+                </tr>`;
+            }).join('');
+        }
+
+        async function carregarLista() {
+            const res = await fetch('http://localhost:3000/lista-agendamentos');
+            const dados = await res.json();
+            document.getElementById('corpoTabelaAgendamentos').innerHTML = dados.map(a => {
+                const st = (a.ds_status || a.DS_STATUS || 'Pendente').toLowerCase();
+                const idA = a.id_agendamentos || a.ID_AGENDAMENTOS;
+                const idP = a.id_paciente || a.ID_PACIENTE;
+                let acoes = st === 'pendente' 
+                    ? `<div style="display:flex;gap:5px"><button class="btn-circle btn-undo" onclick="verHistorico(${idP})">🔍</button><button class="btn-circle btn-check" onclick="confirmar(${idA}, ${idP}, '${a.ds_nome}')">✅</button><button class="btn-circle btn-x" onclick="marcarFalta(${idA})">❌</button></div>`
+                    : `<div style="display:flex;gap:5px"><button class="btn-circle btn-undo" onclick="verHistorico(${idP})">🔍</button><button class="btn-circle btn-undo" onclick="desfazer(${idA}, ${idP}, '${st}')">🔄</button></div>`;
+                return `<tr><td>${a.ds_nome}</td><td>${new Date(a.dt_agendamento || a.DT_AGENDAMENTO).toLocaleDateString()}</td><td><span class="status-badge ${st}">${st}</span></td><td>${acoes}</td></tr>`;
+            }).join('');
+        }
+
+        async function carregarBuscaAtiva() {
+            const res = await fetch('http://localhost:3000/api/busca-ativa');
+            const data = await res.json();
+            document.getElementById('stat-total').innerText = data.stats.total;
+            document.getElementById('stat-realizados').innerText = data.stats.cobertura;
+            document.getElementById('stat-alertas').innerText = data.pacientes.length;
+            document.getElementById('corpoBuscaAtiva').innerHTML = data.pacientes.map(p => `<tr><td>${p.ds_nome || p.DS_NOME}</td><td>${p.ds_telefone || 'Sem fone'}</td><td>${p.ds_bairro || p.DS_BAIRRO}</td><td><button class="btn-lupa-mini" onclick="verHistorico(${p.id_paciente || p.ID_PACIENTE})">🔍</button></td></tr>`).join('');
+        }
+
+        async function verHistorico(id) {
+            const res = await fetch(`http://localhost:3000/paciente-detalhes/${id}`);
+            const data = await res.json();
+            const p = data.info;
+            document.getElementById('modal-titulo').innerText = `Prontuário: ${p.ds_nome || p.DS_NOME}`;
+            document.getElementById('btn-abrir-edicao').onclick = () => prepararEdicao(id);
+            document.getElementById('modal-corpo-detalhes').innerHTML = `<div><p><b>Status:</b> ${p.ds_status || p.DS_STATUS}</p><p><b>CPF:</b> ${p.ds_cpf || p.DS_CPF}</p><p><b>SUS:</b> ${p.cd_cns_sus || p.CD_CNS_SUS}</p></div><div><p><b>Bairro:</b> ${p.ds_bairro}</p><p><b>Responsável:</b> ${p.ds_nome_responsavel || 'N/A'}</p></div>`;
+            document.getElementById('modal-lista-exames').innerHTML = data.historico.length > 0 ? data.historico.map(e => `<div style="padding:8px; border-bottom:1px solid #eee;">📅 ${new Date(e.dt_agendamento || e.DT_AGENDAMENTO).toLocaleDateString()} - 📍 ${e.ds_local || 'UBS'}</div>`).join('') : "Sem histórico.";
+            document.getElementById('modalHistorico').style.display = 'block';
+        }
+
+        async function prepararEdicao(id) {
+            // 1. Fecha o histórico e limpa o formulário para não sobrar rastro da paciente anterior
+            fecharHistorico();
+            document.getElementById('formCadastro').reset(); 
+
+            const res = await fetch(`http://localhost:3000/paciente-detalhes/${id}`);
+            const data = await res.json();
+            const p = data.info;
+
+            document.getElementById('tituloModalCadastro').innerText = "Editar Cadastro";
+            
+            // 2. Preenchimento dos campos (usando || para suportar maiúsculas/minúsculas do banco)
+            document.getElementById('nome').value = p.ds_nome || p.DS_NOME || '';
+            document.getElementById('dt_nascimento').value = (p.dt_nascimento || p.DT_NASCIMENTO || '').split('T')[0];
+            document.getElementById('cpf').value = p.ds_cpf || p.DS_CPF || '';
+            document.getElementById('nr_sus').value = p.cd_cns_sus || p.CD_CNS_SUS || '';
+            document.getElementById('telefone').value = p.ds_telefone || p.DS_TELEFONE || '';
+            document.getElementById('status_vital').value = p.ds_status || p.DS_STATUS || 'Ativa';
+            document.getElementById('nm_responsavel').value = p.ds_nome_responsavel || p.DS_NOME_RESPONSAVEL || '';
+            
+            // CAMPOS QUE ESTAVAM FALTANDO:
+            document.getElementById('cep').value = p.ds_cep || p.DS_CEP || '';
+            document.getElementById('endereco').value = p.ds_endereco || p.DS_ENDERECO || '';
+            document.getElementById('numero').value = p.ds_numero || p.DS_NUMERO || '';
+            document.getElementById('bairro').value = p.ds_bairro || p.DS_BAIRRO || '';
+            document.getElementById('cidade').value = p.ds_cidade || p.DS_CIDADE || 'Agudos';
+            document.getElementById('uf').value = p.ds_uf || p.DS_UF || 'SP';
+
+            // 3. Define o ID para que o botão de salvar saiba que é uma edição (PUT) e não um novo (POST)
+            document.getElementById('formCadastro').dataset.idEdicao = id;
+            document.getElementById('modalCadastro').style.display = "block";
+        }
+
+        document.getElementById('formCadastro').addEventListener('submit', async (e) => {
             e.preventDefault();
+            const idEdicao = e.target.dataset.idEdicao;
+            const ids = ['nome', 'dt_nascimento', 'cpf', 'nr_sus', 'telefone', 'email', 'nm_responsavel', 'ds_parentesco', 'tel_responsavel', 'cep', 'endereco', 'numero', 'bairro', 'cidade', 'uf', 'status_vital'];
+            const dados = {}; ids.forEach(id => { const el = document.getElementById(id); dados[id] = el ? el.value : null; });
+            const url = idEdicao ? `http://localhost:3000/editar-paciente/${idEdicao}` : 'http://localhost:3000/cadastrar-paciente';
+            const res = await fetch(url, { method: idEdicao ? 'PUT' : 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(dados) });
+            if(res.ok) { alert("Sucesso!"); fecharModal(); carregarDashboard(); }
+        });
+
+        //Carregar UBS
+        async function carregarUBSSelect() {
+    try {
+        const res = await fetch('http://localhost:3000/lista-ubs');
+        const unidades = await res.json();
+        
+        const select = document.getElementById('localAgendamento');
+        
+        // Limpa o "Carregando..." e adiciona as opções do banco
+        select.innerHTML = '<option value="">Selecione a Unidade...</option>';
+        
+        unidades.forEach(u => {
+            const option = document.createElement('option');
+            option.value = u.id_ubs; // Valor que será salvo no banco
+            option.textContent = `${u.nome_ubs} (${u.ds_bairro})`; // O que aparece para você
+            select.appendChild(option);
+        });
+    } catch (err) {
+        console.error("Erro ao carregar lista de UBS:", err);
+        document.getElementById('localAgendamento').innerHTML = '<option value="">Erro ao carregar unidades</option>';
+    }
+}
+
+// --- ROTA PARA BUSCAR ENDEREÇO ---
+async function buscarEndereco(cep) {
+    // 1. Limpa o CEP (deixa apenas números)
+    const valorLimpado = cep.replace(/\D/g, '');
+
+    // 2. Só dispara a busca se o CEP tiver exatamente 8 dígitos
+    if (valorLimpado.length !== 8) return;
+
+    // Sinaliza que está buscando (opcional, mas bom para UX)
+    document.getElementById('endereco').value = "...";
+    document.getElementById('bairro').value = "...";
+
+    try {
+        const res = await fetch(`https://viacep.com.br/ws/${valorLimpado}/json/`);
+        const d = await res.json();
+
+        if (!d.erro) {
+            // 3. Preenche os campos com os dados da API
+            document.getElementById('endereco').value = d.logradouro;
+            document.getElementById('bairro').value = d.bairro;
+            document.getElementById('cidade').value = d.localidade;
+            document.getElementById('uf').value = d.uf;
+            
+            // 4. Move o foco para o campo "Número" para agilizar o cadastro
+            document.getElementById('numero').focus();
+        } else {
+            alert("CEP não encontrado no banco dos Correios.");
+            limparCamposEndereco();
+        }
+    } catch (err) {
+        console.error("Erro na API ViaCEP:", err);
+        alert("Não foi possível buscar o endereço automaticamente.");
+    }
+}
+
+// Função auxiliar para limpar campos caso o CEP dê erro
+function limparCamposEndereco() {
+    document.getElementById('endereco').value = "";
+    document.getElementById('bairro').value = "";
+    document.getElementById('cidade').value = "Agudos"; // Valor padrão da sua cidade
+    document.getElementById('uf').value = "SP";
+}
+        // APOIO
+        function abrirModalCadastro() { 
+            document.getElementById('tituloModalCadastro').innerText = "Novo Cadastro";
+            document.getElementById('formCadastro').reset();
+            
+            // Forçamos o campo de status a voltar para "Ativa" sempre que for um novo cadastro
+            document.getElementById('status_vital').value = "Ativa";
+            
+            delete document.getElementById('formCadastro').dataset.idEdicao;
+            document.getElementById('modalCadastro').style.display = "block"; 
+        }
+        function fecharModal() { document.getElementById('modalCadastro').style.display = "none"; }
+        function fecharHistorico() { document.getElementById('modalHistorico').style.display = "none"; }
+        async function confirmar(idA, idP, nome) { await fetch('http://localhost:3000/registrar-exame', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ id_paciente: idP, dt_realizacao: new Date().toISOString().split('T')[0], ds_resultado: "OK" }) }); atualizarStatus(idA, 'Realizado'); }
+        async function marcarFalta(idA) { atualizarStatus(idA, 'Faltoso'); }
+        async function desfazer(idA, idP, st) { if(st === 'realizado') await fetch(`http://localhost:3000/remover-exame-errado/${idP}`, { method: 'DELETE' }); atualizarStatus(idA, 'Pendente'); }
+        async function atualizarStatus(id, st) { await fetch(`http://localhost:3000/atualizar-status-agendamento/${id}`, { method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ status: st }) }); carregarLista(); }
+        async function carregarPacientesSelect() { const res = await fetch('http://localhost:3000/lista-nomes-pacientes'); const dados = await res.json(); document.getElementById('selectPaciente').innerHTML = dados.map(p => `<option value="${p.id_paciente || p.ID_PACIENTE}">${p.ds_nome || p.DS_NOME}</option>`).join(''); }
+
+        async function carregarDashboard() {
+    try {
+        const res = await fetch('http://localhost:3000/lista-pacientes-completa');
+        let dados = await res.json();
+        if (!Array.isArray(dados)) return;
+
+        const filtro = document.getElementById('filtroStatusVital').value;
+        if (filtro !== "TODAS") {
+            dados = dados.filter(p => (p.ds_status || p.DS_STATUS || 'Ativa') === filtro);
+        }
+
+        document.getElementById('corpoTabelaPacientes').innerHTML = dados.map(p => {
+            const id = p.id_paciente || p.ID_PACIENTE;
+            const nasc = p.dt_nascimento || p.DT_NASCIMENTO;
+            const idade = calcularIdade(nasc);
+            const ultimo = p.ultimo_exame || p.ULTIMO_EXAME;
+            const statusV = p.ds_status || p.DS_STATUS || 'Ativa';
+            const fone = p.ds_telefone || p.DS_TELEFONE;
+
+            // Lógica de Risco
+            let classeRisco = 'risco-vermelho';
+            if (ultimo) {
+                const meses = (new Date() - new Date(ultimo)) / (1000 * 60 * 60 * 24 * 30.44);
+                classeRisco = meses <= 36 ? 'risco-verde' : 'risco-vermelho';
+            }
+
+            // Lógica do Ícone de Contato (WhatsApp)
+            // Removemos tudo que não é número para o link funcionar (ex: (14) 99999-9999 vira 14999999999)
+            const numeroLimpo = fone ? fone.replace(/\D/g, '') : '';
+            const linkZap = numeroLimpo 
+                ? `<a href="https://wa.me/55${numeroLimpo}" target="_blank" style="text-decoration:none; font-size:1.2rem;" title="Chamar no WhatsApp">💬</a>` 
+                : '<span style="color:#ccc; font-size:0.8rem;">S/ Fone</span>';
+
+            return `<tr>
+                <td>${p.ds_nome || p.DS_NOME} ${statusV === 'Falecida' ? '💀' : ''}</td>
+                <td>${idade}</td>
+                <td>${p.ds_cpf || p.DS_CPF || '---'}</td>
+                <td>${p.ds_bairro || p.DS_BAIRRO || '---'}</td>
+                <td>${ultimo ? new Date(ultimo).toLocaleDateString() : 'Nunca'}</td>
+                <td style="text-align:center;"><span class="risco-ponto ${classeRisco}"></span></td>
+                <td style="text-align:center;">${linkZap}</td> <td style="text-align:right;"><button class="btn-lupa-mini" onclick="verHistorico(${id})">🔍</button></td>
+            </tr>`;
+        }).join('');
+    } catch (err) { console.error("Erro ao carregar lista:", err); }
+}
+
+// Listener para o formulário de agendamento
+        document.getElementById('formAgendamento').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
             const dados = {
-                nome: document.getElementById('nome').value,
-                cpf: document.getElementById('cpf').value,
-                cns: document.getElementById('cns').value,
-                nascimento: document.getElementById('nascimento').value,
-                bairro: document.getElementById('bairro').value
+                id_paciente: document.getElementById('selectPaciente').value,
+                id_ubs: document.getElementById('localAgendamento').value,
+                dt_agendamento: document.getElementById('dataAgendamento').value,
+                ds_status: 'Pendente'
             };
 
-            const response = await fetch('http://localhost:3000/pacientes', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(dados)
-            });
+            try {
+                const res = await fetch('http://localhost:3000/agendar-exame', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(dados)
+                });
 
-            if (response.ok) alert("Paciente cadastrada com sucesso!");
-            else alert("Erro ao cadastrar.");
+                if (res.ok) {
+                    alert("Agendamento realizado com sucesso!");
+                    e.target.reset(); // Limpa o formulário
+                    mudarAba('agendamentos'); // Volta para a lista para ver o novo dado
+                } else {
+                    const erro = await res.json();
+                    alert("Erro ao salvar: " + erro.error);
+                }
+            } catch (err) {
+                console.error("Erro na requisição:", err);
+                alert("Não foi possível conectar ao servidor.");
+            }
         });
+// Este código garante que a lista carregue assim que a página abrir
+window.addEventListener('DOMContentLoaded', () => {
+    // Define a aba inicial e carrega os dados automaticamente
+    mudarAba('gestao'); 
+});
     </script>
 </body>
 </html>
