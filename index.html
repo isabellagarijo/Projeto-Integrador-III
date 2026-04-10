@@ -614,6 +614,81 @@ document.getElementById('formFinalizarExame').addEventListener('submit', async (
         mudarAba('gestao');
     }
 });
+
+// 1. Filtro da barra de pesquisa na lista suspensa
+function filtrarPacientesExame() {
+    const termo = document.getElementById('buscaPacienteExame').value.toLowerCase();
+    const select = document.getElementById('f_id_agendamento');
+    const opcoes = select.options;
+
+    for (let i = 1; i < opcoes.length; i++) {
+        const texto = opcoes[i].text.toLowerCase();
+        opcoes[i].style.display = texto.includes(termo) ? 'block' : 'none';
+    }
+}
+
+// 2. Cálculo de 10 dias úteis (Pula Sábados e Domingos)
+function calcularDataResultado(dataInicio) {
+    let data = new Date(dataInicio);
+    let diasUteis = 0;
+    while (diasUteis < 10) {
+        data.setDate(data.getDate() + 1);
+        if (data.getDay() !== 0 && data.getDay() !== 6) { // 0=Dom, 6=Sáb
+            diasUteis++;
+        }
+    }
+    return data.toISOString().split('T')[0];
+}
+
+// 3. Preenchimento Automático ao selecionar paciente
+async function preencherDadosAutomaticos() {
+    const idAgendamento = document.getElementById('f_id_agendamento').value;
+    if (!idAgendamento) return;
+
+    // Buscamos os detalhes do agendamento
+    const res = await fetch(`http://localhost:3000/api/detalhe-agendamento/${idAgendamento}`);
+    const a = await res.json();
+
+    // Preenche a data de realização com a data que foi agendada
+    const dtRealizacao = a.dt_agendamento.split('T')[0];
+    document.getElementById('f_dt_realizacao').value = dtRealizacao;
+    
+    // Calcula 10 dias úteis depois
+    document.getElementById('f_dt_resultado').value = calcularDataResultado(dtRealizacao);
+    
+    // Preenche o telefone (vem da DIM_PACIENTES via JOIN no backend)
+    document.getElementById('f_telefone_paciente').value = a.ds_telefone || "Não cadastrado";
+}
+
+// 4. Lógica de 2 mulheres por horário
+async function carregarHorariosDisponiveis() {
+    const data = document.getElementById('f_dt_retorno').value;
+    if (!data) return;
+
+    // Busca no banco quantos agendamentos já existem para cada hora nessa data
+    const res = await fetch(`http://localhost:3000/api/vagas-retorno?data=${data}`);
+    const ocupacao = await res.json(); // Ex: { "08:00": 2, "08:30": 1 }
+
+    const horarios = ["08:00", "08:30", "09:00", "09:30", "10:00", "13:00", "13:30", "14:00"];
+    const select = document.getElementById('f_hr_retorno');
+    
+    select.innerHTML = '<option value="">Selecione o horário...</option>';
+    
+    horarios.forEach(hr => {
+        const qtd = ocupacao[hr] || 0;
+        const option = document.createElement('option');
+        option.value = hr;
+        
+        if (qtd >= 2) {
+            option.textContent = `${hr} - (LOTADO)`;
+            option.disabled = true;
+            option.style.color = "#ccc";
+        } else {
+            option.textContent = `${hr} - (${2 - qtd} vagas)`;
+        }
+        select.appendChild(option);
+    });
+}
     </script>
 </body>
 </html>

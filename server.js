@@ -250,4 +250,31 @@ app.get('/api/lista-profissoes', async (req, res) => {
     }
 });
 
+// RETIRA HORÁRIOS LOTADOS DA GRADE DE AGENDAMENTOS
+app.get('/api/detalhe-agendamento/:id', async (req, res) => {
+    const query = `
+        SELECT a.DT_AGENDAMENTO, p.DS_TELEFONE 
+        FROM FAT_AGENDAMENTOS a
+        JOIN DIM_PACIENTES p ON a.ID_PACIENTE = p.ID_PACIENTE
+        WHERE a.ID_AGENDAMENTOS = $1`;
+    const r = await pool.query(query, [req.params.id]);
+    res.json(r.rows[0]);
+});
+
+// Rota para contar vagas ocupadas
+app.get('/api/vagas-retorno', async (req, res) => {
+    const { data } = req.query;
+    const query = `
+        SELECT HR_RETORNO, COUNT(*) as qtd 
+        FROM FAT_EXAMES_FEITOS 
+        WHERE DT_RETORNO = $1 
+        GROUP BY HR_RETORNO`;
+    const r = await pool.query(query, [data]);
+    
+    // Transforma o array em um objeto fácil para o JS ler: { "08:00": 2 }
+    const mapa = {};
+    r.rows.forEach(row => { mapa[row.hr_retorno.substring(0,5)] = parseInt(row.qtd); });
+    res.json(mapa);
+});
+
 app.listen(3000, () => console.log("🚀 Server Agudos OK"));
