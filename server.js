@@ -56,6 +56,45 @@ app.post('/cadastrar-paciente', async (req, res) => {
     } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// ROTA PARA REGISTRAR NOVO LOGIN
+app.post('/api/registrar-login', async (req, res) => {
+    const { usuario, senha, id_profissao, nome, registro } = req.body;
+
+    try {
+        const client = await pool.connect();
+        try {
+            await client.query('BEGIN');
+
+            // 1. Inserção na DIM_PROFISSIONAIS usando suas colunas exatas
+            const profQuery = `
+                INSERT INTO DIM_PROFISSIONAIS (DS_NOME, DS_CPF, CD_REGISTRO, ID_PROFISSAO, DT_INSERIDO)
+                VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP)
+                RETURNING ID_PROFISSIONAL`;
+            
+            const profRes = await client.query(profQuery, [nome, usuario, registro, id_profissao]);
+            const idProfissional = profRes.rows[0].id_profissional;
+
+            // 2. Inserção na DIM_LOGIN vinculando ao ID_PROFISSIONAL recém-gerado
+            const loginQuery = `
+                INSERT INTO DIM_LOGIN (DS_LOGIN, DS_SENHA, FL_ATIVO, FL_ADMINISTRADOR, DT_INSERIDO, ID_PROFISSIONAL)
+                VALUES ($1, $2, 1, 0, CURRENT_TIMESTAMP, $3)`;
+            
+            await client.query(loginQuery, [usuario, senha, idProfissional]);
+
+            await client.query('COMMIT');
+            res.status(201).json({ message: "Cadastro realizado com sucesso!" });
+        } catch (err) {
+            await client.query('ROLLBACK');
+            throw err;
+        } finally {
+            client.release();
+        }
+    } catch (err) {
+        console.error("Erro no Banco:", err.message);
+        res.status(500).json({ error: "Erro ao salvar: " + err.message });
+    }
+});
+
 app.put('/editar-paciente/:id', async (req, res) => {
     const { id } = req.params;
     const { nome, dt_nascimento, cpf, nr_sus, telefone, email, nm_responsavel, ds_parentesco, tel_responsavel, endereco, numero, bairro, cep, cidade, uf, status_vital } = req.body;
@@ -179,9 +218,35 @@ app.post('/api/login', async (req, res) => {
         } else {
             res.status(401).json({ error: "Credenciais inválidas" });
         }
+    // O corpo da rota permanece similar, mas a mensagem de erro fica mais específica
+        } catch (err) {
+            console.error(err.message);
+            if (err.code === '23505') { // Código de erro do Postgres para violação de UNIQUE
+                return res.status(400).json({ error: "Este CPF já possui um acesso cadastrado." });
+            }
+            res.status(500).json({ error: "Erro interno ao registrar login." });
+        }
+});
+
+// Rota para buscar os tipos de exames disponíveis (Ex: Papanicolaou)
+app.get('/lista-exames-disponiveis', async (req, res) => {
+    try {
+        const query = 'SELECT id_tipo_exame, ds_observacao FROM DIM_EXAMES_DISPONIVEIS ORDER BY ds_observacao ASC';
+        const resultado = await pool.query(query);
+        res.json(resultado.rows);
     } catch (err) {
-        console.error("Erro no login:", err.message);
-        res.status(500).json({ error: "Erro interno no servidor" });
+        console.error("❌ Erro ao buscar tipos de exames:", err.message);
+        res.status(500).json({ error: "Erro ao carregar lista de exames" });
+    }
+});
+
+// Rota para carregar a lista de profissões no cadastro
+app.get('/api/lista-profissoes', async (req, res) => {
+    try {
+        const r = await pool.query('SELECT ID_PROFISSAO, DS_PROFISSAO FROM DIM_PROFISSAO ORDER BY DS_PROFISSAO ASC');
+        res.json(r.rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
     }
 });
 

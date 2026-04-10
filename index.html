@@ -53,14 +53,18 @@
 </head>
 <body>
 
-    <nav class="sidebar">
-        <h2>UBS Agudos | PI III</h2>
-        <button onclick="mudarAba('gestao')" class="nav-btn active">👥 Pacientes</button>
-        <button onclick="mudarAba('agendamentos')" class="nav-btn">📅 Agendamentos</button>
-        <button onclick="mudarAba('agendar-novo')" class="nav-btn">➕ Agendar</button>
-        <button onclick="mudarAba('busca-ativa')" class="nav-btn">📊 Busca Ativa</button>
-        <div onclick="abrirModalCadastro()" class="btn-cadastro-destaque">📝 Cadastrar Paciente</div>
-    </nav>
+   <nav class="sidebar">
+    <h2>UBS Agudos | PI III</h2>
+    <button onclick="mudarAba('gestao')" id="btn-gestao" class="nav-btn active">👥 Pacientes</button>
+    <button onclick="mudarAba('agendamentos')" id="btn-agendamentos" class="nav-btn">📅 Agendamentos</button>
+    <button onclick="mudarAba('agendar-novo')" id="btn-agendar-novo" class="nav-btn">➕ Agendar</button>
+    <button onclick="mudarAba('busca-ativa')" id="btn-busca-ativa" class="nav-btn">📊 Busca Ativa</button>
+    <button onclick="mudarAba('exames-feitos')" id="btn-exames-feitos" class="nav-btn">🧪 Resultados/Retorno</button>
+    
+    <hr style="border: 0.5px solid #ffffff33; margin: 20px 0;">
+    
+    <div onclick="abrirModalCadastro()" class="btn-cadastro-destaque">📝 Cadastrar Paciente</div>
+</nav>
 
     <main class="main-content">
         <section id="gestao" class="view-section active">
@@ -119,6 +123,10 @@
             <div class="card" style="max-width: 500px; margin: auto;">
                 <h2 style="text-align: center;">Agendamento</h2>
                 <form id="formAgendamento">
+                    <label>Tipo de Exame:</label>
+                    <select id="tipoExameAgendamento" required>
+                    <option value="">Carregando exames...</option>
+                    </select>
                     <label>Paciente:</label><select id="selectPaciente" required></select>
                     <label>Local de Realização (UBS/ESF):</label>
                     <select id="localAgendamento" required>
@@ -129,6 +137,61 @@
                 </form>
             </div>
         </section>
+
+        <section id="exames-feitos" class="view-section">
+            <div class="card">
+                <h2>🧪 Resultados e Agendamento de Retorno</h2>
+                
+                <div style="background: #f8fafc; padding: 20px; border-radius: 15px; margin-bottom: 20px; border: 1px solid #e2e8f0;">
+                    <div class="form-grid">
+                        <div style="grid-column: span 2;">
+                            <label>🔍 Buscar Paciente (Nome ou CPF):</label>
+                            <input type="text" id="buscaPacienteExame" placeholder="Digite para filtrar a lista..." oninput="filtrarPacientesExame()" style="margin-bottom: 10px;">
+                            <select id="f_id_agendamento" onchange="preencherDadosAutomaticos()" required>
+                                <option value="">Selecione o Agendamento...</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label>📞 Telefone de Contato:</label>
+                            <input type="text" id="f_telefone_paciente" readonly style="background: #edf2f7; font-weight: bold; color: var(--primary);">
+                        </div>
+                        <div>
+                            <label>📎 Inserir Laudo/Exame (PDF/IMG):</label>
+                            <input type="file" id="f_arquivo_exame" accept=".pdf,image/*">
+                        </div>
+
+                        <h4>Dados do Exame</h4>
+                        <div>
+                            <label>Data de Realização (Automática):</label>
+                            <input type="date" id="f_dt_realizacao" required>
+                        </div>
+                        <div>
+                            <label>Data do Resultado (10 dias úteis):</label>
+                            <input type="date" id="f_dt_resultado" required>
+                        </div>
+
+                        <textarea id="f_ds_resultado" placeholder="Observações do Resultado" style="grid-column: span 2; height: 60px;"></textarea>
+
+                        <h4>Agendamento de Retorno</h4>
+                        <div>
+                            <label>Data Sugerida para Retorno:</label>
+                            <input type="date" id="f_dt_retorno" onchange="carregarHorariosDisponiveis()">
+                        </div>
+                        <div>
+                            <label>Horário (Máx. 2 mulheres por vaga):</label>
+                            <select id="f_hr_retorno">
+                                <option value="">Selecione a data primeiro...</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" onclick="salvarExameCompleto()" style="margin-top: 25px; width: 100%; padding: 15px; background: var(--success); color: white; border: none; border-radius: 12px; font-weight: bold; cursor: pointer;">
+                        Finalizar e Salvar no Banco
+                    </button>
+                </div>
+            </div>
+        </section>
+
     </main>
 
     <div id="modalCadastro" class="modal">
@@ -188,30 +251,32 @@
             return isNaN(idade) ? "--" : idade + " anos";
         }
 
-// --- CORREÇÃO DA FUNÇÃO DE NAVEGAÇÃO ---
-        function mudarAba(idAba) {
-            // 1. Remove o 'active' de todas as seções e botões
-            document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
-            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+// --- FUNÇÃO DE NAVEGAÇÃO ATUALIZADA ---
+function mudarAba(idAba) {
+    document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
 
-            // 2. Ativa a seção clicada
-            const secaoDestino = document.getElementById(idAba);
-            if (secaoDestino) {
-                secaoDestino.classList.add('active');
-            }
+    const secaoDestino = document.getElementById(idAba);
+    if (secaoDestino) secaoDestino.classList.add('active');
 
-            // 3. Gatilhos de carregamento de dados
-            if (idAba === 'gestao') carregarDashboard();
-            if (idAba === 'agendamentos') carregarLista();
-            if (idAba === 'busca-ativa') carregarBuscaAtiva();
-            
-            // IMPORTANTE: Aqui é onde chamamos as UBS do banco!
-            if (idAba === 'agendar-novo') {
-                carregarPacientesSelect();
-                carregarUBSSelect(); // Isso faz o "Carregando..." sumir e aparecer a lista
-            }
-        }
+    const btnAtivo = document.getElementById(`btn-${idAba}`);
+    if (btnAtivo) btnAtivo.classList.add('active');
 
+    // Gatilhos específicos
+    if (idAba === 'gestao') carregarDashboard();
+    if (idAba === 'agendamentos') carregarLista();
+    if (idAba === 'busca-ativa') carregarBuscaAtiva();
+    if (idAba === 'agendar-novo') {
+        carregarPacientesSelect();
+        carregarUBSSelect();
+        carregarExamesSelect();
+    }
+    // NOVO: Gatilho para a aba de resultados
+    if (idAba === 'exames-feitos') {
+        carregarAgendamentosRealizados(); // Carrega lista de quem já colheu o exame
+        carregarUBSSelectPersonalizado('f_ubs_retorno'); // Carrega UBS de Agudos
+    }
+}
         async function carregarDashboard() {
             const res = await fetch('http://localhost:3000/lista-pacientes-completa');
             let dados = await res.json();
@@ -478,6 +543,76 @@ function limparCamposEndereco() {
 window.addEventListener('DOMContentLoaded', () => {
     // Define a aba inicial e carrega os dados automaticamente
     mudarAba('gestao'); 
+});
+
+async function carregarExamesSelect() {
+    try {
+        const res = await fetch('http://localhost:3000/lista-exames-disponiveis');
+        const exames = await res.json();
+        
+        const select = document.getElementById('tipoExameAgendamento');
+        select.innerHTML = '<option value="">Selecione o Exame...</option>';
+        
+        exames.forEach(e => {
+            const option = document.createElement('option');
+            option.value = e.id_tipo_exame; // ID que vai para a FK no banco
+            option.textContent = e.ds_observacao; // Nome que aparece (Ex: Papanicolaou)
+            select.appendChild(option);
+        });
+    } catch (err) {
+        console.error("Erro ao carregar exames:", err);
+    }
+}
+// Busca apenas agendamentos que já foram marcados como 'Realizado' mas não têm resultado ainda
+async function carregarAgendamentosRealizados() {
+    const res = await fetch('http://localhost:3000/lista-agendamentos');
+    const dados = await res.json();
+    const select = document.getElementById('f_id_agendamento');
+    const realizados = dados.filter(a => (a.ds_status || a.DS_STATUS) === 'Realizado');
+    
+    select.innerHTML = '<option value="">Selecione o Agendamento...</option>';
+    realizados.forEach(a => {
+        select.innerHTML += `<option value="${a.id_agendamentos}">${a.ds_nome} - colhido em ${new Date(a.dt_agendamento).toLocaleDateString()}</option>`;
+    });
+}
+
+// Função para preencher o select de UBS do retorno
+async function carregarUBSSelectPersonalizado(elementId) {
+    const res = await fetch('http://localhost:3000/lista-ubs');
+    const ubs = await res.json();
+    const select = document.getElementById(elementId);
+    select.innerHTML = '<option value="">UBS para Comparecer no Retorno...</option>';
+    ubs.forEach(u => {
+        select.innerHTML += `<option value="${u.id_ubs}">${u.nome_ubs}</option>`;
+    });
+}
+
+// Evento de envio do formulário de resultados
+document.getElementById('formFinalizarExame').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const dados = {
+        id_agendamento: document.getElementById('f_id_agendamento').value,
+        id_profissional: localStorage.getItem('id_usuario'), // Pega o profissional logado
+        dt_realizacao: document.getElementById('f_dt_realizacao').value,
+        dt_resultado: document.getElementById('f_dt_resultado').value,
+        ds_resultado: document.getElementById('f_ds_resultado').value,
+        dt_retorno: document.getElementById('f_dt_retorno').value || null,
+        hr_retorno: document.getElementById('f_hr_retorno').value || null,
+        id_ubs_retorno: document.getElementById('f_ubs_retorno').value || null
+    };
+
+    const res = await fetch('http://localhost:3000/api/finalizar-exame-completo', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(dados)
+    });
+
+    if (res.ok) {
+        alert("✅ Resultado e Retorno registrados com sucesso!");
+        e.target.reset();
+        mudarAba('gestao');
+    }
 });
     </script>
 </body>
