@@ -4,52 +4,181 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>UBS Agudos - Hub de Saúde</title>
+
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
-        :root { --primary: #007bff; --sidebar-bg: #102a43; --bg: #f0f4f8; --success: #28a745; --danger: #dc3545; --warning: #ffc107; }
-        body { font-family: 'Inter', sans-serif; background: var(--bg); margin: 0; display: flex; min-height: 100vh; }
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
 
-        .sidebar { width: 260px; background: var(--sidebar-bg); color: white; padding: 20px; position: fixed; height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; }
-        .nav-btn { background: transparent; border: none; color: #bcccdc; padding: 12px; text-align: left; cursor: pointer; border-radius: 10px; font-weight: 600; margin-bottom: 8px; }
-        .nav-btn.active { background: var(--primary); color: white; }
-        .btn-cadastro-destaque { background: #243b53; color: white; margin-top: auto; border: 1px dashed #486581; margin-bottom: 50px; text-align: center; padding: 15px; cursor: pointer; border-radius: 10px; }
+    :root { 
+        --primary: #007bff; 
+        --sidebar-bg: #102a43; 
+        --bg: #f0f4f8; 
+        --success: #28a745; 
+        --danger: #dc3545; 
+        --warning: #ffc107; 
+        --dropdown-hover: #f0f7ff; /* Cor suave para seleção */
+    }
 
-        .main-content { margin-left: 260px; padding: 40px; width: calc(100% - 260px); }
-        .view-section { display: none; }
-        .view-section.active { display: block; }
-        .card { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); margin: 0; display: flex; min-height: 100vh; }
 
-        /* KPI CARDS - LADO A LADO */
-        .kpi-container { display: flex; gap: 20px; margin-bottom: 30px; }
-        .kpi-card { background: #f8fafc; padding: 20px; border-radius: 15px; flex: 1; border-left: 5px solid var(--primary); box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
-        .kpi-card h3 { margin: 10px 0 0 0; font-size: 1.8rem; }
-        .kpi-card small { color: #627d98; font-weight: 700; text-transform: uppercase; }
+    /* --- SIDEBAR --- */
+    .sidebar { width: 260px; background: var(--sidebar-bg); color: white; padding: 20px; position: fixed; height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; }
+    .nav-btn { background: transparent; border: none; color: #bcccdc; padding: 12px; text-align: left; cursor: pointer; border-radius: 10px; font-weight: 600; margin-bottom: 8px; transition: 0.2s; }
+    .nav-btn.active { background: var(--primary); color: white; }
+    .nav-btn:hover:not(.active) { background: #243b53; color: white; }
+    .btn-cadastro-destaque { background: #243b53; color: white; margin-top: auto; border: 1px dashed #486581; margin-bottom: 50px; text-align: center; padding: 15px; cursor: pointer; border-radius: 10px; font-weight: bold; }
 
-        table { width: 100%; border-collapse: separate; border-spacing: 0 10px; }
-        td { background: #f9fafb; padding: 15px; border: none; font-size: 0.9rem; }
-        td:first-child { border-radius: 12px 0 0 12px; font-weight: 600; }
-        td:last-child { border-radius: 0 12px 12px 0; }
+    /* --- LAYOUT PRINCIPAL --- */
+    .main-content { margin-left: 260px; padding: 40px; width: calc(100% - 260px); }
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+    .card { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
 
-        .risco-ponto { height: 10px; width: 10px; border-radius: 50%; display: inline-block; margin-right: 5px; }
-        .risco-verde { background-color: var(--success); }
-        .risco-vermelho { background-color: var(--danger); }
+    /* --- DASHBOARD / KPI --- */
+    .kpi-container { display: flex; gap: 20px; margin-bottom: 30px; }
+    .kpi-card { background: #f8fafc; padding: 20px; border-radius: 15px; flex: 1; border-left: 5px solid var(--primary); box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+    .kpi-card h3 { margin: 10px 0 0 0; font-size: 1.8rem; }
+    .kpi-card small { color: #627d98; font-weight: 700; text-transform: uppercase; }
 
-        .status-badge { padding: 5px 12px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
-        /* CORES QUE VOCÊ GOSTOU */
-        .status-badge.pendente { background: #fff3bf; color: #947100; }
-        .status-badge.realizado { background: #d3f9d8; color: #1e7e34; }
-        .status-badge.faltoso { background: #ffe3e3; color: #e03131; }
+    /* --- TABELAS --- */
+    table { width: 100%; border-collapse: separate; border-spacing: 0 10px; }
+    td { background: #f9fafb; padding: 15px; border: none; font-size: 0.9rem; }
+    td:first-child { border-radius: 12px 0 0 12px; font-weight: 600; }
+    td:last-child { border-radius: 0 12px 12px 0; }
 
-        .btn-circle { width: 32px; height: 32px; border-radius: 50%; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
-        .btn-lupa-mini { background: none; border: none; cursor: pointer; font-size: 1rem; opacity: 0.6; }
-        
-        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); }
-        .modal-content { background: white; margin: 3% auto; padding: 30px; border-radius: 24px; width: 90%; max-width: 750px; max-height: 85vh; overflow-y: auto; position: relative; }
-        .close { position: absolute; right: 20px; top: 15px; font-size: 24px; cursor: pointer; color: #aaa; }
-        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        input, select { padding: 12px; border: 1px solid #dee2e6; border-radius: 10px; width: 100%; box-sizing: border-box; }
-        h4 { grid-column: span 2; margin: 15px 0 5px; color: var(--primary); border-bottom: 1px solid #eee; }
-    </style>
+    /* --- STATUS E RISCOS --- */
+    .risco-ponto { height: 10px; width: 10px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+    .risco-verde { background-color: var(--success); }
+    .risco-vermelho { background-color: var(--danger); }
+    .status-badge { padding: 5px 12px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+    .status-badge.pendente { background: #fff3bf; color: #947100; }
+    .status-badge.realizado { background: #d3f9d8; color: #1e7e34; }
+    .status-badge.faltoso { background: #ffe3e3; color: #e03131; }
+
+    /* --- COMPONENTES DE FORMULÁRIO --- */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    input, select, textarea { padding: 12px; border: 1px solid #dee2e6; border-radius: 10px; width: 100%; box-sizing: border-box; font-family: inherit; font-size: 0.9rem; }
+    input[readonly] { background-color: #f1f3f5; color: #495057; cursor: not-allowed; } /* Estilo para campos automáticos */
+    h4 { grid-column: span 2; margin: 15px 0 5px; color: var(--primary); border-bottom: 1px solid #eee; }
+
+    /* --- CUSTOM DROPDOWN (ESTILO POWER BI) --- */
+    .custom-dropdown { 
+        position: relative; 
+        display: flex; 
+        align-items: center; 
+        background: white; 
+        border: 1px solid #dee2e6; 
+        border-radius: 10px; 
+        cursor: pointer;
+    }
+    .custom-dropdown input { border: none !important; background: transparent; width: 100%; outline: none; }
+    .seta-dropdown { padding-right: 15px; color: #aaa; font-size: 0.7rem; pointer-events: none; }
+
+    /* Lista Flutuante de Pacientes */
+    .dropdown-lista-suspensa { 
+        display: none; 
+        position: absolute; 
+        top: 100%; 
+        left: 0; 
+        width: 100%; 
+        background: white; 
+        border: 1px solid #ddd; 
+        border-radius: 10px; 
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1); 
+        z-index: 1000; 
+        max-height: 220px; 
+        overflow-y: auto; 
+        margin-top: 5px; 
+    }
+    .item-paciente { padding: 12px; cursor: pointer; border-bottom: 1px solid #f8fafc; transition: 0.2s; }
+    .item-paciente:hover { background: var(--dropdown-hover); color: var(--primary); }
+    .item-paciente b { display: block; font-size: 0.95rem; }
+    .item-paciente small { color: #6c757d; font-size: 0.8rem; }
+
+    /* --- MODAIS --- */
+    .modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); }
+    .modal-content { background: white; margin: 3% auto; padding: 30px; border-radius: 24px; width: 90%; max-width: 750px; max-height: 85vh; overflow-y: auto; position: relative; }
+    .close { position: absolute; right: 20px; top: 15px; font-size: 24px; cursor: pointer; color: #aaa; }
+    
+    /* Botões Circulares das Tabelas */
+    .btn-circle { width: 32px; height: 32px; border-radius: 50%; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+    .btn-lupa-mini { background: none; border: none; cursor: pointer; font-size: 1rem; opacity: 0.6; }
+
+
+  body {
+    font-family: Arial, sans-serif;
+    padding: 40px;
+  }
+
+  /* Input */
+  .input-data {
+    padding: 10px;
+    width: 200px;
+    cursor: pointer;
+  }
+
+  /* Calendário popup */
+  .calendario {
+    position: absolute;
+    top: 80px;
+    width: 300px;
+    background: white;
+    border: 1px solid #ccc;
+    border-radius: 10px;
+    display: none;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    padding: 10px;
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #1f4b8f;
+    color: white;
+    padding: 10px;
+    border-radius: 8px;
+  }
+
+  .header button {
+    background: transparent;
+    border: none;
+    color: white;
+    font-size: 18px;
+    cursor: pointer;
+  }
+
+  .dias-semana, .dias {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    margin-top: 10px;
+  }
+
+  .dias div {
+    padding: 10px;
+    margin: 2px;
+    border-radius: 5px;
+    cursor: pointer;
+    background: #f0f0f0;
+  }
+
+  .dias div:hover {
+    background: #cce5ff;
+  }
+
+  .desabilitado {
+    background: #ddd !important;
+    color: #999;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  .selecionado {
+    background: #1f4b8f !important;
+    color: white;
+  }
+
+</style>
 </head>
 <body>
 
@@ -97,7 +226,12 @@
             <div class="card">
                 <h2>Lista de Chamada</h2>
                 <table>
-                    <thead><tr><th>Paciente</th><th>Data</th><th>Status</th><th>Presença</th></tr></thead>
+                    <thead><tr>
+                        <th>Paciente</th>
+                        <th>Data</th>
+                        <th>Status</th>
+                        <th>Presença</th>
+                    </tr></thead>
                     <tbody id="corpoTabelaAgendamentos"></tbody>
                 </table>
             </div>
@@ -132,7 +266,22 @@
                     <select id="localAgendamento" required>
                        <option value="">Carregando unidades...</option>
                     </select>
-                    <label>Data:</label><input type="date" id="dataAgendamento" required>
+                    <label>Data:</label>
+                    <input type="text" id="inputData" class="input-data" placeholder="Selecione uma data" readonly>
+
+                    <div class="calendario" id="calendario">
+                    <div class="header">
+                        <button id="prev">&#9664;</button>
+                        <span id="mesAno"></span>
+                        <button id="next">&#9654;</button>
+                    </div>
+
+                    <div class="dias-semana">
+                        <div>D</div><div>S</div><div>T</div><div>Q</div><div>Q</div><div>S</div><div>S</div>
+                    </div>
+
+                    <div class="dias" id="dias"></div>
+                    </div>
                     <button type="submit" style="width: 100%; padding: 15px; background: var(--primary); color: white; border: none; border-radius: 12px; cursor: pointer; font-weight: bold; margin-top: 10px;">Salvar</button>
                 </form>
             </div>
@@ -140,58 +289,64 @@
 
         <section id="exames-feitos" class="view-section">
             <div class="card">
-                <h2>🧪 Resultados e Agendamento de Retorno</h2>
-                
-                <div style="background: #f8fafc; padding: 20px; border-radius: 15px; margin-bottom: 20px; border: 1px solid #e2e8f0;">
-                    <div class="form-grid">
-                        <div style="grid-column: span 2;">
-                            <label>🔍 Buscar Paciente (Nome ou CPF):</label>
-                            <input type="text" id="buscaPacienteExame" placeholder="Digite para filtrar a lista..." oninput="filtrarPacientesExame()" style="margin-bottom: 10px;">
-                            <select id="f_id_agendamento" onchange="preencherDadosAutomaticos()" required>
-                                <option value="">Selecione o Agendamento...</option>
-                            </select>
-                        </div>
+                <h2>🧪 Lançar Resultados e Agendar Retorno</h2>
+                <div style="background: #f8fafc; padding: 25px; border-radius: 20px; border: 1px solid #e2e8f0;">
+                    <form id="formFinalizarExame">
+                        <div class="form-grid">
 
-                        <div>
-                            <label>📞 Telefone de Contato:</label>
-                            <input type="text" id="f_telefone_paciente" readonly style="background: #edf2f7; font-weight: bold; color: var(--primary);">
-                        </div>
-                        <div>
-                            <label>📎 Inserir Laudo/Exame (PDF/IMG):</label>
-                            <input type="file" id="f_arquivo_exame" accept=".pdf,image/*">
-                        </div>
+                            <div style="grid-column: span 2; position: relative;">
+                                <label>🔍 Selecionar Paciente:</label>
+                                <div id="customDropdown" class="custom-dropdown" onclick="toggleDropdown()">
+                                    <input type="text" id="inputBuscaPaciente" placeholder="Pesquisar Nome ou CPF..." oninput="filtrarOpcoes(this.value)" autocomplete="off">
+                                    <span class="seta-dropdown">▼</span>
+                                </div>
+                                
+                                <div id="listaOpcoes" class="dropdown-lista-suspensa">
+                                    </div>
+                                
+                                <input type="hidden" id="f_id_agendamento">
+                            </div>
 
-                        <h4>Dados do Exame</h4>
-                        <div>
-                            <label>Data de Realização (Automática):</label>
-                            <input type="date" id="f_dt_realizacao" required>
-                        </div>
-                        <div>
-                            <label>Data do Resultado (10 dias úteis):</label>
-                            <input type="date" id="f_dt_resultado" required>
-                        </div>
+                            <div>
+                                <label>📞 Telefone da Paciente:</label>
+                                <input type="text" id="f_telefone_paciente" readonly style="background: #e9ecef; font-weight: bold;">
+                            </div>
+                            <div>
+                                <label>📎 Anexar Exame:</label>
+                                <input type="file" id="f_arquivo_exame" accept="image/*,.pdf">
+                            </div>
 
-                        <textarea id="f_ds_resultado" placeholder="Observações do Resultado" style="grid-column: span 2; height: 60px;"></textarea>
+                            <h4>Dados do Exame</h4>
+                            <div>
+                                <label>Data de Realização (Automática):</label>
+                                <input type="date" id="f_dt_realizacao" readonly style="background: #f1f3f5;">
+                            </div>
+                            <div>
+                                <label>Data do Resultado (+10 dias úteis):</label>
+                                <input type="date" id="f_dt_resultado" readonly style="background: #f1f3f5;">
+                            </div>
 
-                        <h4>Agendamento de Retorno</h4>
-                        <div>
-                            <label>Data Sugerida para Retorno:</label>
-                            <input type="date" id="f_dt_retorno" onchange="carregarHorariosDisponiveis()">
+                            <textarea id="f_ds_resultado" placeholder="Observações do Resultado" style="grid-column: span 2; height: 60px;"></textarea>
+
+                            <h4>Agendamento de Retorno (07h às 18h - Dias Úteis)</h4>
+                            <div>
+                                <label>Data do Retorno (Seg a Sex):</label>
+                                <input type="date" id="f_dt_retorno" onchange="validarDiaUtil(this.value)">
+                            </div>
+                            <div>
+                                <label>Horário (Máx. 2 mulheres):</label>
+                                <select id="f_hr_retorno" required>
+                                    <option value="">Selecione a data primeiro...</option>
+                                </select>
+                            </div>
                         </div>
-                        <div>
-                            <label>Horário (Máx. 2 mulheres por vaga):</label>
-                            <select id="f_hr_retorno">
-                                <option value="">Selecione a data primeiro...</option>
-                            </select>
-                        </div>
-                    </div>
-                    <button type="submit" onclick="salvarExameCompleto()" style="margin-top: 25px; width: 100%; padding: 15px; background: var(--success); color: white; border: none; border-radius: 12px; font-weight: bold; cursor: pointer;">
-                        Finalizar e Salvar no Banco
-                    </button>
+                        <button type="submit" style="margin-top: 25px; width: 100%; padding: 18px; background: var(--success); color: white; border-radius: 12px; font-weight: bold; cursor: pointer; border: none;">
+                            ✅ Finalizar e Salvar no Banco
+                        </button>
+                    </form>
                 </div>
             </div>
         </section>
-
     </main>
 
     <div id="modalCadastro" class="modal">
@@ -274,32 +429,9 @@ function mudarAba(idAba) {
     // NOVO: Gatilho para a aba de resultados
     if (idAba === 'exames-feitos') {
         carregarAgendamentosRealizados(); // Carrega lista de quem já colheu o exame
-        carregarUBSSelectPersonalizado('f_ubs_retorno'); // Carrega UBS de Agudos
+        carregarAgendamentosParaResultado();
     }
 }
-        async function carregarDashboard() {
-            const res = await fetch('http://localhost:3000/lista-pacientes-completa');
-            let dados = await res.json();
-            const filtro = document.getElementById('filtroStatusVital').value;
-            if (filtro !== "TODAS") dados = dados.filter(p => (p.ds_status || p.DS_STATUS || 'Ativa') === filtro);
-
-            document.getElementById('corpoTabelaPacientes').innerHTML = dados.map(p => {
-                const id = p.id_paciente || p.ID_PACIENTE;
-                const ult = p.ultimo_exame || p.ULTIMO_EXAME;
-                let r = 'risco-vermelho';
-                if(ult) r = (new Date() - new Date(ult)) / (1000*60*60*24*30.44) <= 36 ? 'risco-verde' : 'risco-vermelho';
-                
-                return `<tr>
-                    <td>${p.ds_nome || p.DS_NOME} ${ (p.ds_status || p.DS_STATUS) === 'Falecida' ? '💀' : '' }</td>
-                    <td>${calcularIdade(p.dt_nascimento || p.DT_NASCIMENTO)}</td>
-                    <td>${p.ds_cpf || p.DS_CPF || '---'}</td>
-                    <td>${p.ds_bairro || p.DS_BAIRRO}</td>
-                    <td>${ult ? new Date(ult).toLocaleDateString() : 'Nunca'}</td>
-                    <td style="text-align:center"><span class="risco-ponto ${r}"></span></td>
-                    <td><button class="btn-lupa-mini" onclick="verHistorico(${id})">🔍</button></td>
-                </tr>`;
-            }).join('');
-        }
 
         async function carregarLista() {
             const res = await fetch('http://localhost:3000/lista-agendamentos');
@@ -378,7 +510,7 @@ function mudarAba(idAba) {
             if(res.ok) { alert("Sucesso!"); fecharModal(); carregarDashboard(); }
         });
 
-        //Carregar UBS
+ //Carregar UBS
         async function carregarUBSSelect() {
     try {
         const res = await fetch('http://localhost:3000/lista-ubs');
@@ -539,6 +671,7 @@ function limparCamposEndereco() {
                 alert("Não foi possível conectar ao servidor.");
             }
         });
+
 // Este código garante que a lista carregue assim que a página abrir
 window.addEventListener('DOMContentLoaded', () => {
     // Define a aba inicial e carrega os dados automaticamente
@@ -576,119 +709,363 @@ async function carregarAgendamentosRealizados() {
     });
 }
 
-// Função para preencher o select de UBS do retorno
-async function carregarUBSSelectPersonalizado(elementId) {
-    const res = await fetch('http://localhost:3000/lista-ubs');
-    const ubs = await res.json();
-    const select = document.getElementById(elementId);
-    select.innerHTML = '<option value="">UBS para Comparecer no Retorno...</option>';
-    ubs.forEach(u => {
-        select.innerHTML += `<option value="${u.id_ubs}">${u.nome_ubs}</option>`;
-    });
-}
-
 // Evento de envio do formulário de resultados
 document.getElementById('formFinalizarExame').addEventListener('submit', async (e) => {
     e.preventDefault();
-    
+
+    const dataRet = document.getElementById('f_dt_retorno').value;
+    const horaRet = document.getElementById('f_hr_retorno').value;
+
+    if (!dataRet || !horaRet) {
+        alert("Por favor, selecione a data e o horário do retorno.");
+        return;
+    }
+
     const dados = {
         id_agendamento: document.getElementById('f_id_agendamento').value,
-        id_profissional: localStorage.getItem('id_usuario'), // Pega o profissional logado
         dt_realizacao: document.getElementById('f_dt_realizacao').value,
         dt_resultado: document.getElementById('f_dt_resultado').value,
         ds_resultado: document.getElementById('f_ds_resultado').value,
-        dt_retorno: document.getElementById('f_dt_retorno').value || null,
-        hr_retorno: document.getElementById('f_hr_retorno').value || null,
-        id_ubs_retorno: document.getElementById('f_ubs_retorno').value || null
+        // Concatena para o formato DATETIME do banco de dados
+        dt_retorno: `${dataRet} ${horaRet}:00`,
+        id_profissional: localStorage.getItem('id_usuario')
     };
 
     const res = await fetch('http://localhost:3000/api/finalizar-exame-completo', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(dados)
     });
 
     if (res.ok) {
         alert("✅ Resultado e Retorno registrados com sucesso!");
-        e.target.reset();
+        resetarFormularioExame();
         mudarAba('gestao');
     }
 });
 
-// 1. Filtro da barra de pesquisa na lista suspensa
-function filtrarPacientesExame() {
-    const termo = document.getElementById('buscaPacienteExame').value.toLowerCase();
-    const select = document.getElementById('f_id_agendamento');
-    const opcoes = select.options;
+// 1. Abre/Fecha a lista
+function toggleDropdown() {
+    const lista = document.getElementById('listaOpcoes');
+    lista.style.display = lista.style.display === 'block' ? 'none' : 'block';
+}
 
-    for (let i = 1; i < opcoes.length; i++) {
-        const texto = opcoes[i].text.toLowerCase();
-        opcoes[i].style.display = texto.includes(termo) ? 'block' : 'none';
+// 2. Filtra os nomes enquanto digita
+function filtrarOpcoes(valor) {
+    const lista = document.getElementById('listaOpcoes');
+    lista.style.display = 'block';
+    
+    const itens = lista.getElementsByClassName('item-paciente');
+    let encontrou = false;
+
+    for (let i = 0; i < itens.length; i++) {
+        const texto = itens[i].innerText.toLowerCase();
+        if (texto.includes(valor.toLowerCase())) {
+            itens[i].style.display = "block";
+            encontrou = true;
+        } else {
+            itens[i].style.display = "none";
+        }
+    }
+
+    if (valor === "") {
+        resetarFormularioExame(); // Se apagar o texto, reseta tudo
     }
 }
 
-// 2. Cálculo de 10 dias úteis (Pula Sábados e Domingos)
-function calcularDataResultado(dataInicio) {
-    let data = new Date(dataInicio);
-    let diasUteis = 0;
-    while (diasUteis < 10) {
+// 3. Carrega os dados na lista suspensa
+async function carregarAgendamentosParaResultado() {
+    const res = await fetch('http://localhost:3000/lista-agendamentos');
+    const dados = await res.json();
+    const lista = document.getElementById('listaOpcoes');
+    
+    const realizados = dados.filter(a => 
+        (a.ds_status || a.DS_STATUS || '').toLowerCase() === 'realizado'
+    );
+
+    // Criamos o item de Reset no topo da lista
+    let htmlLista = `
+        <div class="item-paciente" onclick="resetarFormularioExame()" style="color: #666; font-style: italic; border-bottom: 2px solid #eee;">
+            <b>-- Selecionar Paciente --</b>
+            <small>Clique aqui para limpar o formulário</small>
+        </div>
+    `;
+
+    // Adicionamos os pacientes logo abaixo
+    htmlLista += realizados.map(a => {
+        const id = a.id_agendamentos || a.ID_AGENDAMENTOS;
+        const nome = a.ds_nome || a.DS_NOME;
+        const cpf = a.ds_cpf || a.DS_CPF || '---';
+        const fone = a.ds_telefone || a.DS_TELEFONE || '';
+        const data = a.dt_agendamento || a.DT_AGENDAMENTO;
+
+        return `
+            <div class="item-paciente" onclick="selecionarPaciente('${nome}', '${id}', '${fone}', '${data}')">
+                <b>${nome}</b>
+                <small>CPF: ${cpf}</small>
+            </div>
+        `;
+    }).join('');
+
+    lista.innerHTML = htmlLista;
+}
+
+// 4. Quando clica no nome dentro da lista
+function selecionarPaciente(nome, id, fone, dataAgend) {
+    // 1. Preenche o nome na busca e o ID oculto
+    document.getElementById('inputBuscaPaciente').value = nome;
+    document.getElementById('f_id_agendamento').value = id;
+
+    // 2. Preenche o telefone
+    document.getElementById('f_telefone_paciente').value = fone || "Não cadastrado";
+    
+    // 3. Trata a Data de Realização (que é a data do agendamento)
+        const dataLimpa = dataAgend.split('T')[0];
+        document.getElementById('f_dt_realizacao').value = dataLimpa;
+
+    // 4. Calcula e preenche a Data do Resultado (10 dias úteis depois)
+        const dataResultado = calcular10DiasUteis(dataLimpa);
+        document.getElementById('f_dt_resultado').value = dataResultado;
+
+    // Fecha a lista
+        document.getElementById('listaOpcoes').style.display = 'none';
+    }
+
+// 5. Função de Reset
+function resetarFormularioExame() {
+    // 1. Limpa os campos de identificação
+    document.getElementById('inputBuscaPaciente').value = "";
+    document.getElementById('f_id_agendamento').value = "";
+    document.getElementById('f_telefone_paciente').value = "";
+    
+    // 2. Limpa as datas automáticas
+    document.getElementById('f_dt_realizacao').value = "";
+    document.getElementById('f_dt_resultado').value = "";
+    
+    // 3. Limpa o agendamento de retorno
+    document.getElementById('f_dt_retorno').value = "";
+    document.getElementById('f_hr_retorno').innerHTML = '<option value="">Selecione a data primeiro...</option>';
+    
+    // 4. Limpa observações
+    document.getElementById('f_ds_resultado').value = "";
+
+    // Fecha a lista suspensa
+    document.getElementById('listaOpcoes').style.display = 'none';
+}
+
+// Fecha a lista se clicar fora dela
+window.onclick = function(event) {
+    if (!event.target.matches('#inputBuscaPaciente') && !event.target.matches('.custom-dropdown')) {
+        document.getElementById('listaOpcoes').style.display = 'none';
+    }
+}
+
+function calcular10DiasUteis(dataBase) {
+    let data = new Date(dataBase + 'T00:00:00');
+    let diasUteisContados = 0;
+
+    while (diasUteisContados < 10) {
         data.setDate(data.getDate() + 1);
-        if (data.getDay() !== 0 && data.getDay() !== 6) { // 0=Dom, 6=Sáb
-            diasUteis++;
+        const diaSemana = data.getDay();
+        // 0 = Domingo, 6 = Sábado. Só conta se for entre 1 (Seg) e 5 (Sex)
+        if (diaSemana !== 0 && diaSemana !== 6) {
+            diasUteisContados++;
         }
     }
     return data.toISOString().split('T')[0];
 }
 
-// 3. Preenchimento Automático ao selecionar paciente
-async function preencherDadosAutomaticos() {
-    const idAgendamento = document.getElementById('f_id_agendamento').value;
-    if (!idAgendamento) return;
+// Valida se a data selecionada é um dia útil e, se for, gera a grade de horários
+function validarDiaUtil(dataString) {
+    if (!dataString) return;
 
-    // Buscamos os detalhes do agendamento
-    const res = await fetch(`http://localhost:3000/api/detalhe-agendamento/${idAgendamento}`);
-    const a = await res.json();
+    // O "T00:00:00" evita que o fuso horário mude o dia selecionado
+    const data = new Date(dataString + 'T00:00:00');
+    const diaSemana = data.getDay(); // 0 = Domingo, 6 = Sábado
 
-    // Preenche a data de realização com a data que foi agendada
-    const dtRealizacao = a.dt_agendamento.split('T')[0];
-    document.getElementById('f_dt_realizacao').value = dtRealizacao;
-    
-    // Calcula 10 dias úteis depois
-    document.getElementById('f_dt_resultado').value = calcularDataResultado(dtRealizacao);
-    
-    // Preenche o telefone (vem da DIM_PACIENTES via JOIN no backend)
-    document.getElementById('f_telefone_paciente').value = a.ds_telefone || "Não cadastrado";
+    if (diaSemana === 0 || diaSemana === 6) {
+        alert("⚠️ Selecione apenas dias úteis (Segunda a Sexta). A unidade não realiza agendamentos aos fins de semana.");
+        document.getElementById('f_dt_retorno').value = ""; // Limpa o campo
+        document.getElementById('f_hr_retorno').innerHTML = '<option value="">Selecione a data primeiro...</option>';
+    } else {
+        gerarGradeHorarios(dataString);
+    }
 }
 
-// 4. Lógica de 2 mulheres por horário
-async function carregarHorariosDisponiveis() {
-    const data = document.getElementById('f_dt_retorno').value;
-    if (!data) return;
-
-    // Busca no banco quantos agendamentos já existem para cada hora nessa data
-    const res = await fetch(`http://localhost:3000/api/vagas-retorno?data=${data}`);
-    const ocupacao = await res.json(); // Ex: { "08:00": 2, "08:30": 1 }
-
-    const horarios = ["08:00", "08:30", "09:00", "09:30", "10:00", "13:00", "13:30", "14:00"];
+// Gera a grade de horários disponíveis para a data selecionada, considerando as vagas já ocupadas
+async function gerarGradeHorarios(data) {
     const select = document.getElementById('f_hr_retorno');
     
-    select.innerHTML = '<option value="">Selecione o horário...</option>';
-    
-    horarios.forEach(hr => {
-        const qtd = ocupacao[hr] || 0;
-        const option = document.createElement('option');
-        option.value = hr;
-        
-        if (qtd >= 2) {
-            option.textContent = `${hr} - (LOTADO)`;
-            option.disabled = true;
-            option.style.color = "#ccc";
-        } else {
-            option.textContent = `${hr} - (${2 - qtd} vagas)`;
+    // Busca no servidor as vagas já ocupadas para essa data
+    const res = await fetch(`http://localhost:3000/api/vagas-ocupadas?data=${data}`);
+    const ocupacao = await res.json();
+
+    select.innerHTML = '<option value="">Escolha o Horário...</option>';
+
+    // Loop das 07:00 às 18:00 de 30 em 30 minutos
+    for (let h = 7; h <= 18; h++) {
+        for (let m = 0; m < 60; m += 30) {
+            // Se for 18:00 e m > 0, paramos para não passar do horário limite
+            if (h === 18 && m > 0) break;
+
+            const hr = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
+            const qtd = ocupacao[hr] || 0; // Quantidade de pessoas já agendadas nesse horário
+            
+            const opt = document.createElement('option');
+            opt.value = hr;
+
+            if (qtd >= 2) {
+                opt.textContent = `${hr} - LOTADO (2/2)`;
+                opt.disabled = true;
+                opt.style.backgroundColor = "#ffe3e3";
+            } else {
+                opt.textContent = `${hr} - (${2 - qtd} vagas disponíveis)`;
+            }
+            select.appendChild(opt);
         }
-        select.appendChild(option);
-    });
+    }
 }
+
+const input = document.getElementById("inputData");
+  const calendario = document.getElementById("calendario");
+  const diasContainer = document.getElementById("dias");
+  const mesAno = document.getElementById("mesAno");
+
+  let dataAtual = new Date();
+  let mes = dataAtual.getMonth();
+  let ano = dataAtual.getFullYear();
+
+  const nomesMeses = [
+    "Janeiro","Fevereiro","Março","Abril","Maio","Junho",
+    "Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"
+  ];
+
+
+  function calcularFeriados(ano) {
+  const feriados = [];
+
+  // Feriados fixos
+  feriados.push(`${ano}-01-01`);
+  feriados.push(`${ano}-04-21`);
+  feriados.push(`${ano}-05-01`);
+  feriados.push(`${ano}-09-07`);
+  feriados.push(`${ano}-10-12`);
+  feriados.push(`${ano}-11-02`);
+  feriados.push(`${ano}-11-15`);
+  feriados.push(`${ano}-12-25`);
+
+  // Cálculo da Páscoa (algoritmo de Gauss)
+  const a = ano % 19;
+  const b = Math.floor(ano / 100);
+  const c = ano % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mesPascoa = Math.floor((h + l - 7 * m + 114) / 31);
+  const diaPascoa = ((h + l - 7 * m + 114) % 31) + 1;
+
+  const pascoa = new Date(ano, mesPascoa - 1, diaPascoa);
+
+  function formatar(data) {
+    return `${data.getFullYear()}-${String(data.getMonth()+1).padStart(2,'0')}-${String(data.getDate()).padStart(2,'0')}`;
+  }
+
+  // Feriados móveis
+  const carnaval = new Date(pascoa);
+  carnaval.setDate(pascoa.getDate() - 47);
+
+  const sextaSanta = new Date(pascoa);
+  sextaSanta.setDate(pascoa.getDate() - 2);
+
+  const corpusChristi = new Date(pascoa);
+  corpusChristi.setDate(pascoa.getDate() + 60);
+
+  feriados.push(formatar(carnaval));
+  feriados.push(formatar(sextaSanta));
+  feriados.push(formatar(corpusChristi));
+
+  return feriados;
+}
+
+const feriados = calcularFeriados(ano);
+
+  function renderCalendario() {
+    diasContainer.innerHTML = "";
+    const feriados = calcularFeriados(ano);
+
+    mesAno.textContent = `${nomesMeses[mes]} ${ano}`;
+
+    const primeiroDia = new Date(ano, mes, 1).getDay();
+    const totalDias = new Date(ano, mes + 1, 0).getDate();
+
+    for (let i = 0; i < primeiroDia; i++) {
+      diasContainer.innerHTML += "<div></div>";
+    }
+
+    for (let dia = 1; dia <= totalDias; dia++) {
+      const data = new Date(ano, mes, dia);
+      const diaSemana = data.getDay();
+
+      const dataFormatada = `${ano}-${String(mes+1).padStart(2,'0')}-${String(dia).padStart(2,'0')}`;
+
+      const ehFimDeSemana = (diaSemana === 0 || diaSemana === 6);
+      const ehFeriado = feriados.includes(dataFormatada);
+
+      const div = document.createElement("div");
+      div.textContent = dia;
+
+      if (ehFimDeSemana || ehFeriado) {
+        div.classList.add("desabilitado");
+      } else {
+        div.addEventListener("click", () => {
+          input.value = `${String(dia).padStart(2,'0')}/${String(mes+1).padStart(2,'0')}/${ano}`;
+          calendario.style.display = "none";
+        });
+      }
+
+      diasContainer.appendChild(div);
+    }
+    
+  }
+
+  // Navegação
+  document.getElementById("prev").onclick = () => {
+    mes--;
+    if (mes < 0) {
+      mes = 11;
+      ano--;
+    }
+    renderCalendario();
+  };
+
+  document.getElementById("next").onclick = () => {
+    mes++;
+    if (mes > 11) {
+      mes = 0;
+      ano++;
+    }
+    renderCalendario();
+  };
+
+  // Abrir calendário
+  input.addEventListener("click", () => {
+    calendario.style.display = "block";
+    renderCalendario();
+  });
+
+  // Fechar ao clicar fora
+  document.addEventListener("click", (e) => {
+    if (!calendario.contains(e.target) && e.target !== input) {
+      calendario.style.display = "none";
+    }
+  });
+
     </script>
 </body>
 </html>

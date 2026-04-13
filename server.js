@@ -113,8 +113,24 @@ app.put('/editar-paciente/:id', async (req, res) => {
 
 // --- DEMAIS ROTAS ---
 app.get('/lista-agendamentos', async (req, res) => {
-    const q = `SELECT a.*, p.DS_NOME FROM FAT_AGENDAMENTOS a JOIN DIM_PACIENTES p ON a.ID_PACIENTE = p.ID_PACIENTE ORDER BY a.DT_AGENDAMENTO ASC`;
-    const r = await pool.query(q); res.json(r.rows);
+    try {
+        const query = `
+            SELECT 
+                a.ID_AGENDAMENTOS, 
+                a.DT_AGENDAMENTO, 
+                a.DS_STATUS,
+                p.DS_NOME, 
+                p.DS_CPF, 
+                p.DS_TELEFONE 
+            FROM FAT_AGENDAMENTOS a
+            JOIN DIM_PACIENTES p ON a.ID_PACIENTE = p.ID_PACIENTE
+            ORDER BY p.DS_NOME ASC`;
+        
+        const resultado = await pool.query(query);
+        res.json(resultado.rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
 });
 
 // --- ROTAS DE AGENDAMENTOS E EXAMES ---
