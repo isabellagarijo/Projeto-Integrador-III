@@ -2,6 +2,14 @@
  * Core.js - Orquestração e Navegação Global
  * Este arquivo gerencia o estado da interface e inicialização.
  */
+// Verifica se o usuário está logado logo que a página abre
+(function verificarAcesso() {
+    const id = localStorage.getItem('id_profissional');
+    if (!id) {
+        // Se não tiver ID salvo, manda de volta para a tela de login
+        window.location.href = 'login.html';
+    }
+})();
 
 // 1. Navegação entre Abas (Views)
 function mudarAba(idAba) {
@@ -82,4 +90,28 @@ window.onclick = function(event) {
     const modalHist = document.getElementById('modalHistorico');
     if (event.target === modalCad) fecharModal();
     if (event.target === modalHist) fecharHistorico();
+
 };
+
+function realizarLogout() {
+    // Um aviso simples antes de fechar tudo
+    const confirmar = confirm("Encerrar sessão na UBS Agudos?");
+    
+    if (confirmar) {
+        // Limpa as credenciais do navegador
+        localStorage.removeItem('id_profissional');
+        localStorage.removeItem('id_login');
+        localStorage.removeItem('nome_usuario');
+
+        // Redireciona para o login
+        window.location.href = 'login.html';
+    }
+}
+
+// Aproveite para garantir que o nome apareça ao carregar a página
+document.addEventListener('DOMContentLoaded', () => {
+    const nome = localStorage.getItem('nome_usuario');
+    if (nome && document.getElementById('nomeProfissional')) {
+        document.getElementById('nomeProfissional').textContent = nome;
+    }
+});

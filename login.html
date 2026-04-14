@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | UBS Agudos</title>
+    
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="body-login">
+
+    <div class="login-card">
+        <h2>UBS Agudos</h2>
+        <p class="subtitle">Acesso Restrito ao Sistema</p>
+        
+        <div id="error" class="error-msg">Usuário ou senha incorretos.</div>
+        
+        <form id="formLogin">
+            <input type="text" id="usuario" placeholder="CPF (apenas números)" maxlength="11" required>
+            <input type="password" id="senha" placeholder="Senha" required>
+            <button type="submit">Entrar</button>
+        </form>
+
+        <p style="margin-top: 20px; font-size: 0.85rem; color: #666;">
+            Não tem acesso? <a href="#" onclick="abrirModal()" style="color: var(--primary); text-decoration: none; font-weight: bold;">Criar Conta</a>
+        </p>
+    </div>
+
+    <div id="modalCadastro" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="fecharModal()">&times;</span>
+            <h3 style="margin-top: 0; color: var(--dark);">Novo Cadastro</h3>
+            <p style="font-size: 0.8rem; color: #777; margin-bottom: 20px;">Vincule um usuário ao seu ID de Profissional.</p>
+            
+            <form id="formCriarConta">
+                <input type="text" id="reg_nome" placeholder="Nome Completo" required>
+                <input type="text" id="reg_usuario" placeholder="CPF (apenas números)" maxlength="11" required>
+                <input type="text" id="reg_registro" placeholder="Registro (CRM/COREN/CONTACS)" required>
+                
+                <label style="display:block; text-align:left; font-size:0.8rem; margin: 5px 0; color: #666;">Sua Profissão:</label>
+                <select id="reg_profissao" required>
+                    <option value="">Carregando profissões...</option>
+                </select>
+
+                <input type="password" id="reg_senha" placeholder="Definir Senha" required>
+                <button type="submit" style="background: var(--success);">Finalizar Cadastro</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/autenticacao.js"></script>
+</body>
+</html>

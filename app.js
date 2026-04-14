@@ -2,47 +2,42 @@ const express = require('express');
 const cors = require('cors');
 require('dotenv').config();
 
-// Importação das Rotas Modulares
+// 1. IMPORTAÇÃO DAS ROTAS (Todas aqui no topo)
 const pacientesRoutes = require('./routes/pacientes.routes');
 const agendamentosRoutes = require('./routes/agendamentos.routes');
 const examesRoutes = require('./routes/exames.routes');
+const autenticacaoRoutes = require('./routes/autenticacao.routes'); // <-- Movido para cá
 
 const app = express();
 
 /**
  * CONFIGURAÇÕES E MIDDLEWARES
  */
-
-// Permite que o frontend acesse a API (essencial para o funcionamento do fetch)
 app.use(cors());
-
-// Permite que o Express entenda requisições com corpo em formato JSON
 app.use(express.json());
 
-// Log básico de inicialização técnica
+// Serve os arquivos estáticos (HTML, CSS, JS do frontend)
+app.use(express.static(__dirname)); 
+
 console.log("🛠️ Configurando rotas do Hub de Saúde - UBS Agudos...");
 
 /**
  * REGISTRO DAS ROTAS
- * Aqui o app.js conecta as URLs do navegador às lógicas de Controller/Model
+ * A ordem importa: as rotas devem vir ANTES do tratamento de erro 404
  */
 
-// Rotas relacionadas às pacientes e Busca Ativa
 app.use(pacientesRoutes);
-
-// Rotas relacionadas à agenda e marcação de exames
 app.use(agendamentosRoutes);
-
-// Rotas relacionadas aos resultados técnicos e agendamento de retorno
 app.use(examesRoutes);
+app.use(autenticacaoRoutes); // <-- Agora ele está na linha de montagem!
 
 /**
  * TRATAMENTO DE ERROS GLOBAIS
- * Caso o frontend chame uma rota que não existe
+ * Este deve ser SEMPRE o último middleware de rota
  */
 app.use((req, res) => {
     res.status(404).json({ error: "Rota não encontrada no servidor da UBS." });
 });
 
-// Exporta a configuração para que o server.js possa iniciar o servidor
+// 2. EXPORTAÇÃO (Sempre a última linha do arquivo)
 module.exports = app;

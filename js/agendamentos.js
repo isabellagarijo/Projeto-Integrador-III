@@ -183,6 +183,8 @@ if (formAgendamento) {
         const dados = {
             id_paciente: document.getElementById('selectPaciente').value,
             id_ubs: document.getElementById('localAgendamento').value,
+            id_tipo_exame: document.getElementById('tipoExameAgendamento').value,
+            id_profissional: localStorage.getItem('id_profissional') || 1, // Fallback para o ID 1 caso não venha nada  
             dt_agendamento: `${ano}-${mes}-${dia} ${horario}:00`,
             ds_status: 'Pendente'
         };

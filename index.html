@@ -25,6 +25,15 @@
 
     <main class="main-content">
         
+        <header class="top-header">
+            <div class="user-info">
+                <span>Bem-vinda, <strong id="nomeProfissional">Carregando...</strong></span>
+            </div>
+            <button class="btn-logout" onclick="realizarLogout()">
+                Sair 🚪
+            </button>
+        </header>
+
         <section id="gestao" class="view-section active">
             <div class="card">
                 <h2>Lista de Pacientes</h2>
@@ -128,6 +137,8 @@
                             </div>
                             <div id="listaOpcoes" class="dropdown-lista-suspensa"></div>
                             <input type="hidden" id="f_id_agendamento">
+                            <input type="hidden" id="f_id_tipo_exame">
+                            <input type="hidden" id="f_id_paciente">
                         </div>
 
                         <div><label>📞 Telefone:</label><input type="text" id="f_telefone_paciente" readonly></div>
