@@ -1,0 +1,399 @@
+/* --- CONFIGURAÇÕES GERAIS --- */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+
+:root { 
+    --primary: #007bff; 
+    --sidebar-bg: #102a43; 
+    --bg: #f0f4f8; 
+    --success: #28a745; 
+    --danger: #dc3545; 
+    --warning: #ffc107; 
+    --dropdown-hover: #f0f7ff;
+}
+
+body { 
+    font-family: 'Inter', sans-serif; 
+    background: var(--bg); 
+    margin: 0; 
+    display: flex; 
+    min-height: 100vh; 
+}
+
+/* --- SIDEBAR --- */
+.sidebar { 
+    width: 260px; 
+    background: var(--sidebar-bg); 
+    color: white; 
+    padding: 20px; 
+    position: fixed; 
+    height: 100vh; 
+    box-sizing: border-box; 
+    display: flex; 
+    flex-direction: column; 
+}
+
+.sidebar h2 {
+    font-size: 1.2rem;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.nav-btn { 
+    background: transparent; 
+    border: none; 
+    color: #bcccdc; 
+    padding: 12px; 
+    text-align: left; 
+    cursor: pointer; 
+    border-radius: 10px; 
+    font-weight: 600; 
+    margin-bottom: 8px; 
+    transition: 0.2s; 
+}
+
+.nav-btn.active { 
+    background: var(--primary); 
+    color: white; 
+}
+
+.nav-btn:hover:not(.active) { 
+    background: #243b53; 
+    color: white; 
+}
+
+.btn-cadastro-destaque { 
+    background: #243b53; 
+    color: white; 
+    margin-top: auto; 
+    border: 1px dashed #486581; 
+    margin-bottom: 50px; 
+    text-align: center; 
+    padding: 15px; 
+    cursor: pointer; 
+    border-radius: 10px; 
+    font-weight: bold; 
+}
+
+/* --- LAYOUT PRINCIPAL --- */
+.main-content { 
+    margin-left: 260px; 
+    padding: 40px; 
+    width: calc(100% - 260px); 
+}
+
+.view-section { 
+    display: none; 
+}
+
+.view-section.active { 
+    display: block; 
+}
+
+.card { 
+    background: white; 
+    padding: 30px; 
+    border-radius: 20px; 
+    box-shadow: 0 4px 20px rgba(0,0,0,0.05); 
+}
+
+/* --- DASHBOARD / KPI --- */
+.kpi-container { 
+    display: flex; 
+    gap: 20px; 
+    margin-bottom: 30px; 
+}
+
+.kpi-card { 
+    background: #f8fafc; 
+    padding: 20px; 
+    border-radius: 15px; 
+    flex: 1; 
+    border-left: 5px solid var(--primary); 
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05); 
+}
+
+.kpi-card h3 { 
+    margin: 10px 0 0 0; 
+    font-size: 1.8rem; 
+}
+
+.kpi-card small { 
+    color: #627d98; 
+    font-weight: 700; 
+    text-transform: uppercase; 
+}
+
+/* --- TABELAS --- */
+table { 
+    width: 100%; 
+    border-collapse: separate; 
+    border-spacing: 0 10px; 
+}
+
+th {
+    text-align: left;
+    padding: 0 15px;
+    color: #627d98;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+}
+
+td { 
+    background: #f9fafb; 
+    padding: 15px; 
+    border: none; 
+    font-size: 0.9rem; 
+}
+
+td:first-child { 
+    border-radius: 12px 0 0 12px; 
+    font-weight: 600; 
+}
+
+td:last-child { 
+    border-radius: 0 12px 12px 0; 
+}
+
+/* --- STATUS E RISCOS --- */
+.risco-ponto { 
+    height: 10px; 
+    width: 10px; 
+    border-radius: 50%; 
+    display: inline-block; 
+    margin-right: 5px; 
+}
+
+.risco-verde { background-color: var(--success); }
+.risco-vermelho { background-color: var(--danger); }
+
+.status-badge { 
+    padding: 5px 12px; 
+    border-radius: 8px; 
+    font-size: 0.75rem; 
+    font-weight: 700; 
+    text-transform: uppercase; 
+}
+
+.status-badge.pendente { background: #fff3bf; color: #947100; }
+.status-badge.realizado { background: #d3f9d8; color: #1e7e34; }
+.status-badge.faltoso { background: #ffe3e3; color: #e03131; }
+
+/* --- COMPONENTES DE FORMULÁRIO --- */
+.form-grid { 
+    display: grid; 
+    grid-template-columns: 1fr 1fr; 
+    gap: 12px; 
+}
+
+input, select, textarea { 
+    padding: 12px; 
+    border: 1px solid #dee2e6; 
+    border-radius: 10px; 
+    width: 100%; 
+    box-sizing: border-box; 
+    font-family: inherit; 
+    font-size: 0.9rem; 
+}
+
+input[readonly] { 
+    background-color: #f1f3f5; 
+    color: #495057; 
+    cursor: not-allowed; 
+}
+
+h4 { 
+    grid-column: span 2; 
+    margin: 15px 0 5px; 
+    color: var(--primary); 
+    border-bottom: 1px solid #eee; 
+}
+
+/* --- CUSTOM DROPDOWN --- */
+.custom-dropdown { 
+    position: relative; 
+    display: flex; 
+    align-items: center; 
+    background: white; 
+    border: 1px solid #dee2e6; 
+    border-radius: 10px; 
+    cursor: pointer;
+}
+
+.custom-dropdown input { 
+    border: none !important; 
+    background: transparent; 
+    width: 100%; 
+    outline: none; 
+}
+
+.seta-dropdown { 
+    padding-right: 15px; 
+    color: #aaa; 
+    font-size: 0.7rem; 
+    pointer-events: none; 
+}
+
+.dropdown-lista-suspensa { 
+    display: none; 
+    position: absolute; 
+    top: 100%; 
+    left: 0; 
+    width: 100%; 
+    background: white; 
+    border: 1px solid #ddd; 
+    border-radius: 10px; 
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1); 
+    z-index: 1000; 
+    max-height: 220px; 
+    overflow-y: auto; 
+    margin-top: 5px; 
+}
+
+.item-paciente { 
+    padding: 12px; 
+    cursor: pointer; 
+    border-bottom: 1px solid #f8fafc; 
+    transition: 0.2s; 
+}
+
+.item-paciente:hover { 
+    background: var(--dropdown-hover); 
+    color: var(--primary); 
+}
+
+.item-paciente b { 
+    display: block; 
+    font-size: 0.95rem; 
+}
+
+.item-paciente small { 
+    color: #6c757d; 
+    font-size: 0.8rem; 
+}
+
+/* --- MODAIS --- */
+.modal { 
+    display: none; 
+    position: fixed; 
+    z-index: 2000; 
+    left: 0; 
+    top: 0; 
+    width: 100%; 
+    height: 100%; 
+    background: rgba(0,0,0,0.5); 
+    backdrop-filter: blur(4px); 
+}
+
+.modal-content { 
+    background: white; 
+    margin: 3% auto; 
+    padding: 30px; 
+    border-radius: 24px; 
+    width: 90%; 
+    max-width: 750px; 
+    max-height: 85vh; 
+    overflow-y: auto; 
+    position: relative; 
+}
+
+.close { 
+    position: absolute; 
+    right: 20px; 
+    top: 15px; 
+    font-size: 24px; 
+    cursor: pointer; 
+    color: #aaa; 
+}
+
+/* --- BOTÕES MINI --- */
+.btn-circle { 
+    width: 32px; 
+    height: 32px; 
+    border-radius: 50%; 
+    border: none; 
+    cursor: pointer; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    transition: 0.2s; 
+}
+
+.btn-lupa-mini { 
+    background: none; 
+    border: none; 
+    cursor: pointer; 
+    font-size: 1rem; 
+    opacity: 0.6; 
+}
+
+/* --- CALENDÁRIO POPUP --- */
+.calendario {
+    position: absolute;
+    top: 60px;
+    left: 0;
+    width: 300px;
+    background: white;
+    border: 1px solid #ccc;
+    border-radius: 10px;
+    display: none;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    padding: 10px;
+    z-index: 2000;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #1f4b8f;
+    color: white;
+    padding: 10px;
+    border-radius: 8px;
+}
+
+.header button {
+    background: transparent;
+    border: none;
+    color: white;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+.dias-semana, .dias {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    margin-top: 10px;
+}
+
+.dias-semana div {
+    font-weight: bold;
+    font-size: 0.7rem;
+    color: #666;
+    padding-bottom: 5px;
+}
+
+.dias div {
+    padding: 10px;
+    margin: 2px;
+    border-radius: 5px;
+    cursor: pointer;
+    background: #f0f0f0;
+    font-size: 0.85rem;
+}
+
+.dias div:hover:not(.desabilitado) {
+    background: #cce5ff;
+}
+
+.desabilitado {
+    background: #eee !important;
+    color: #ccc;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.selecionado {
+    background: #1f4b8f !important;
+    color: white;
+}
