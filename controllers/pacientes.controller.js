@@ -3,10 +3,10 @@ const Paciente = require('../models/pacientes.model');
 
 /**
  * Pacientes Controller - UBS Agudos
- * Sincronizado com pacientes.routes.js
+ * Gerencia a lógica de negócio entre as rotas e o banco de dados.
  */
 
-// 1. GET /lista-pacientes-completa
+// 1. GET /lista-pacientes-completa - Dados para o Dashboard principal
 exports.listarCompleta = async (req, res) => {
     try {
         const dados = await Paciente.listarComUltimoExame();
@@ -16,7 +16,7 @@ exports.listarCompleta = async (req, res) => {
     }
 };
 
-// 2. GET /lista-nomes-pacientes
+// 2. GET /lista-nomes-pacientes - Apenas nomes e IDs para selects
 exports.listarNomes = async (req, res) => {
     try {
         const nomes = await Paciente.listarNomes();
@@ -26,29 +26,41 @@ exports.listarNomes = async (req, res) => {
     }
 };
 
-// 3. GET /paciente-detalhes/:id
+// 3. GET /paciente-detalhes/:id - Informações gerais do prontuário
 exports.buscarDetalhes = async (req, res) => {
     const { id } = req.params;
     try {
         const info = await Paciente.buscarPorId(id);
-        const historico = await Paciente.buscarHistorico(id);
+        // Busca o histórico geral de agendamentos
+        const historico = await Paciente.buscarHistoricoExames(id); 
         res.json({ info, historico });
     } catch (err) {
         res.status(500).json({ error: "Erro ao buscar prontuário: " + err.message });
     }
 };
 
-// 4. POST /cadastrar-paciente
+// 4. GET /api/paciente/:id/historico - Histórico específico da tabela fat_exames_feitos
+exports.obterHistorico = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const historico = await Paciente.buscarHistoricoExames(id);
+        res.json(historico);
+    } catch (err) {
+        res.status(500).json({ error: "Erro ao buscar histórico no servidor: " + err.message });
+    }
+};
+
+// 5. POST /cadastrar-paciente - Criação de novo registro
 exports.cadastrar = async (req, res) => {
     try {
-        await Paciente.criar(req.body);
-        res.status(201).send("OK");
+        const novoPaciente = await Paciente.criar(req.body);
+        res.status(201).json(novoPaciente);
     } catch (err) {
         res.status(500).json({ error: "Erro ao cadastrar: " + err.message });
     }
 };
 
-// 5. PUT /editar-paciente/:id
+// 6. PUT /editar-paciente/:id - Atualização de cadastro
 exports.editar = async (req, res) => {
     const { id } = req.params;
     try {
@@ -59,7 +71,7 @@ exports.editar = async (req, res) => {
     }
 };
 
-// 6. GET /api/busca-ativa
+// 7. GET /api/busca-ativa - Estatísticas e KPIs para o PI III
 exports.getBuscaAtiva = async (req, res) => {
     try {
         const resultado = await Paciente.obterDadosBuscaAtiva();

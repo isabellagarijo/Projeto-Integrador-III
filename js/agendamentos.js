@@ -1,92 +1,144 @@
 /**
- * Agendamentos.js - Gestão da Lista de Chamada e Marcação de Consultas
- * Este arquivo controla a Fato de Agendamentos da UBS Agudos.
+ * Agendamentos.js - UBS Agudos
+ * Gestão da Lista de Chamada: Exames Iniciais e Retornos Centralizados
  */
 
-// 1. Carrega a Lista de Chamada (Tabela Principal)
-async function carregarLista() {
-    try {
-        const res = await fetch(`${API_URL}/lista-agendamentos`);
-        const dados = await res.json();
-        
-        const corpoTabela = document.getElementById('corpoTabelaAgendamentos');
-        if (!corpoTabela) return;
+// 1. Inicialização: Define a data do filtro como "Hoje" e carrega os dados
+document.addEventListener('DOMContentLoaded', () => {
+    const inputFiltroData = document.getElementById('filtroDataAgendamento');
+    if (inputFiltroData) {
+        const hoje = new Date().toISOString().split('T')[0];
+        inputFiltroData.value = hoje;
+        carregarAgendamentos(); 
+    }
+});
 
-        corpoTabela.innerHTML = dados.map(a => {
+// 2. Carrega a Lista de Chamada filtrada por Data
+async function carregarAgendamentos() {
+    try {
+        const inputData = document.getElementById('filtroDataAgendamento');
+        if (!inputData) return;
+        
+        const dataSelecionada = inputData.value;
+        const res = await fetch(`${API_URL}/lista-agendamentos`);
+        const todosAgendamentos = await res.json();
+
+        // Filtra pela data e oculta os que já foram totalmente concluídos
+        const agendamentosFiltrados = todosAgendamentos.filter(a => {
+            const dataAgend = (a.dt_agendamento || a.DT_AGENDAMENTO).split('T')[0];
+            const status = (a.ds_status || a.DS_STATUS || '').toLowerCase();
+            return dataAgend === dataSelecionada && status !== 'concluído';
+        });
+
+        const corpo = document.getElementById('corpoTabelaAgendamentos');
+        if (!corpo) return;
+
+        if (agendamentosFiltrados.length === 0) {
+            corpo.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:30px; color:#64748b;">
+                                  Nenhum agendamento pendente para este dia.
+                               </td></tr>`;
+            return;
+        }
+
+        corpo.innerHTML = agendamentosFiltrados.map(a => {
             const statusRaw = a.ds_status || a.DS_STATUS || 'Pendente';
             const st = statusRaw.toLowerCase();
             const idA = a.id_agendamentos || a.ID_AGENDAMENTOS;
             const idP = a.id_paciente || a.ID_PACIENTE;
-            const nomePac = a.ds_nome || a.DS_NOME || 'Paciente não identificado';
+            const nomePac = a.ds_nome || a.DS_NOME || 'Não identificado';
+            const hora = (a.dt_agendamento || a.DT_AGENDAMENTO).split('T')[1].substring(0, 5);
+
+            // LOGICA DE TIPO (Exame vs Retorno)
+            const descricaoExame = (a.tipo_exame || a.DS_OBSERVACAO || "").toLowerCase();
+            const ehRetorno = descricaoExame.includes('retorno');
+
+            // LOGICA DE LAUDO (Botão de PDF)
+            const caminhoAnexo = a.ds_resultado || a.DS_RESULTADO || "";
+            const temArquivo = caminhoAnexo.toLowerCase().includes('uploads');
             
-            // Lógica de botões dinâmicos baseada no status
+            const btnLaudo = (ehRetorno && temArquivo) 
+                ? `<button onclick="window.open('${API_URL}/${caminhoAnexo.replace(/\\/g, '/')}', '_blank')" 
+                           class="btn-lupa-mini" style="background:#6366f1; color:white; padding:4px 8px; border-radius:6px; font-size:0.7rem; border:none; cursor:pointer;">
+                      📄 Abrir PDF
+                   </button>` 
+                : '<span style="color:#cbd5e1; font-size:0.7rem;">---</span>';
+
+            const badgeTipo = ehRetorno 
+                ? `<span class="status-badge" style="background:#ede9fe; color:#6d28d9;">RETORNO</span>`
+                : `<span class="status-badge" style="background:#e0f2fe; color:#0369a1;">EXAME</span>`;
+
+            // Botões de Ação
             let acoes = st === 'pendente' 
-                ? `<div style="display:flex;gap:5px">
-                    <button class="btn-circle" style="background:#e2e8f0" onclick="verHistorico(${idP})" title="Ver Prontuário">🔍</button>
-                    <button class="btn-circle" style="background:#dcfce7;color:#166534" onclick="confirmar(${idA}, ${idP}, '${nomePac}')" title="Confirmar Presença">✅</button>
-                    <button class="btn-circle" style="background:#fee2e2;color:#991b1b" onclick="marcarFalta(${idA})" title="Marcar Falta">❌</button>
+                ? `<div style="display:flex; gap:8px; justify-content: flex-end;">
+                    <button class="btn-circle" style="background:#dcfce7; color:#166534" onclick="confirmarPresenca(${idA}, ${idP}, '${nomePac}')">✅</button>
+                    <button class="btn-circle" style="background:#fee2e2; color:#991b1b" onclick="marcarFalta(${idA})">❌</button>
                    </div>`
-                : `<div style="display:flex;gap:5px">
-                    <button class="btn-circle" style="background:#e2e8f0" onclick="verHistorico(${idP})" title="Ver Prontuário">🔍</button>
-                    <button class="btn-circle" style="background:#f1f5f9" onclick="desfazer(${idA}, ${idP}, '${st}')" title="Restaurar para Pendente">🔄</button>
+                : `<div style="display:flex; gap:8px; justify-content: flex-end;">
+                    <button class="btn-circle" style="background:#f1f5f9" onclick="reverterStatus(${idA})">🔄</button>
                    </div>`;
 
-            return `<tr>
-                <td>${nomePac}</td>
-                <td>${new Date(a.dt_agendamento || a.DT_AGENDAMENTO).toLocaleDateString()}</td>
-                <td><span class="status-badge ${st}">${statusRaw}</span></td>
-                <td>${acoes}</td>
-            </tr>`;
+            return `
+                <tr>
+                    <td><b>${nomePac}</b></td>
+                    <td>${hora}h</td>
+                    <td><span class="status-badge ${st}">${statusRaw}</span></td>
+                    <td class="text-center">${badgeTipo}</td>
+                    <td class="text-center">${btnLaudo}</td>
+                    <td class="text-right">${acoes}</td>
+                </tr>`;
         }).join('');
+
     } catch (err) {
         console.error("Erro ao carregar lista de agendamentos:", err);
     }
 }
 
-// 2. Ações da Lista de Chamada
-async function confirmar(idA, idP, nome) {
-    if (!confirm(`Confirmar presença de ${nome}?`)) return;
-
-    // Registra o fato do exame como realizado
-    await fetch(`${API_URL}/registrar-exame`, { 
-        method: 'POST', 
-        headers: {'Content-Type': 'application/json'}, 
-        body: JSON.stringify({ 
-            id_paciente: idP, 
-            dt_realizacao: new Date().toISOString().split('T')[0], 
-            ds_resultado: "Aguardando Laudo" 
-        }) 
-    });
+// 3. Filtro de busca por nome
+function filtrarAgendamentosPorNome() {
+    const filtro = document.getElementById("buscaAgendamentoNome").value.toLowerCase();
+    const linhas = document.querySelectorAll("#corpoTabelaAgendamentos tr");
     
+    linhas.forEach(linha => {
+        const colunaNome = linha.cells[0];
+        if (colunaNome) {
+            const nomeTexto = colunaNome.textContent.toLowerCase();
+            linha.style.display = nomeTexto.includes(filtro) ? "" : "none";
+        }
+    });
+}
+
+// 4. Ações de Status
+async function confirmarPresenca(idA, idP, nome) {
+    if (!confirm(`Confirmar que ${nome} compareceu?`)) return;
     await atualizarStatus(idA, 'Realizado');
 }
 
 async function marcarFalta(idA) {
-    if (confirm("Deseja marcar falta para este agendamento?")) {
+    if (confirm("Marcar falta para este agendamento?")) {
         await atualizarStatus(idA, 'Faltoso');
     }
 }
 
-async function desfazer(idA, idP, st) {
-    if (confirm("Deseja reverter este status para Pendente?")) {
-        if(st === 'realizado') {
-            // Rota opcional para limpeza de dados inseridos por erro
-            await fetch(`${API_URL}/remover-exame-errado/${idP}`, { method: 'DELETE' }).catch(() => {});
-        }
+async function reverterStatus(idA) {
+    if (confirm("Deseja voltar para 'Pendente'?")) {
         await atualizarStatus(idA, 'Pendente');
     }
 }
 
 async function atualizarStatus(id, st) {
-    await fetch(`${API_URL}/atualizar-status-agendamento/${id}`, { 
-        method: 'PATCH', 
-        headers: {'Content-Type': 'application/json'}, 
-        body: JSON.stringify({ status: st }) 
-    });
-    carregarLista();
+    try {
+        const res = await fetch(`${API_URL}/atualizar-status-agendamento/${id}`, { 
+            method: 'PATCH', 
+            headers: {'Content-Type': 'application/json'}, 
+            body: JSON.stringify({ status: st }) 
+        });
+        if (res.ok) carregarAgendamentos();
+    } catch (err) {
+        console.error("Erro ao atualizar status:", err);
+    }
 }
 
-// 3. Preenchimento de Selects (Dropdowns)
+// 5. Carregamento de Dropdowns (Agendar Novo)
 async function carregarPacientesSelect() {
     const res = await fetch(`${API_URL}/lista-nomes-pacientes`);
     const dados = await res.json();
@@ -102,13 +154,8 @@ async function carregarUBSSelect() {
     const unidades = await res.json();
     const select = document.getElementById('localAgendamento');
     if (select) {
-        select.innerHTML = '<option value="">Selecione a Unidade...</option>';
-        unidades.forEach(u => {
-            const option = document.createElement('option');
-            option.value = u.id_ubs;
-            option.textContent = `${u.nome_ubs} (${u.ds_bairro})`;
-            select.appendChild(option);
-        });
+        select.innerHTML = '<option value="">Selecione a Unidade...</option>' +
+            unidades.map(u => `<option value="${u.id_ubs}">${u.nome_ubs} (${u.ds_bairro})</option>`).join('');
     }
 }
 
@@ -122,20 +169,22 @@ async function carregarExamesSelect() {
     }
 }
 
-// 4. Inteligência de Horários (Vagas)
+// 6. Inteligência de Vagas e Horários
 function atualizarHorariosAgendamento() {
-    const data = document.getElementById('inputData').value;
+    const dataBR = document.getElementById('inputData').value;
     const idUBS = document.getElementById('localAgendamento').value;
-    const select = document.getElementById('selectHorario');
+    const idExame = document.getElementById('tipoExameAgendamento').value;
+    const selectHr = document.getElementById('selectHorario');
 
-    if (!data || !idUBS) {
-        select.innerHTML = '<option value="">Aguardando Data e Local...</option>';
-        select.disabled = true;
+    if (!dataBR || !idUBS || !idExame) {
+        selectHr.innerHTML = '<option value="">Aguardando Data, Local e Exame...</option>';
+        selectHr.disabled = true;
         return;
     }
 
-    const [dia, mes, ano] = data.split('/');
-    gerarHorariosAgendamento(`${ano}-${mes}-${dia}`);
+    const [dia, mes, ano] = dataBR.split('/');
+    const dataISO = `${ano}-${mes}-${dia}`;
+    gerarHorariosAgendamento(dataISO);
 }
 
 async function gerarHorariosAgendamento(dataFormatada) {
@@ -143,66 +192,64 @@ async function gerarHorariosAgendamento(dataFormatada) {
     const idUBS = document.getElementById('localAgendamento').value;
     const idExame = document.getElementById('tipoExameAgendamento').value;
 
-    select.disabled = false;
-    const res = await fetch(`${API_URL}/api/vagas-ocupadas?data=${dataFormatada}&id_ubs=${idUBS}&id_tipo_exame=${idExame}`);
-    const ocupacao = await res.json();
-
-    select.innerHTML = '<option value="">Escolha o horário...</option>';
-    
-    // Grade de 30 em 30 minutos (7h às 18h)
-    for (let h = 7; h <= 18; h++) {
-        for (let m = 0; m < 60; m += 30) {
-            if (h === 18 && m > 0) break;
-            const hr = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
-            const qtd = ocupacao[hr] || 0;
-            const option = document.createElement("option");
-            option.value = hr;
-            
-            if (qtd >= 2) { // Limite de 2 pacientes por vaga em Agudos
-                option.textContent = `${hr} - 🚫 LOTADO`;
-                option.disabled = true;
-            } else {
-                option.textContent = `${hr} - (${2 - qtd} vagas disponíveis)`;
+    try {
+        select.disabled = false;
+        const res = await fetch(`${API_URL}/api/vagas-ocupadas?data=${dataFormatada}&id_ubs=${idUBS}&id_tipo_exame=${idExame}`);
+        const ocupacao = await res.json();
+        select.innerHTML = '<option value="">Escolha o horário...</option>';
+        
+        for (let h = 7; h <= 18; h++) {
+            for (let m = 0; m < 60; m += 30) {
+                if (h === 18 && m > 0) break;
+                const hr = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+                const qtd = ocupacao[hr] || 0;
+                const option = document.createElement("option");
+                option.value = hr;
+                
+                if (qtd >= 2) {
+                    option.textContent = `${hr} - 🚫 LOTADO`;
+                    option.disabled = true;
+                } else {
+                    option.textContent = `${hr} - (${2 - qtd} vagas)`;
+                }
+                select.appendChild(option);
             }
-            select.appendChild(option);
         }
-    }
+    } catch (err) { console.error(err); }
 }
 
-// 5. Submit do Formulário
-const formAgendamento = document.getElementById('formAgendamento');
-if (formAgendamento) {
-    formAgendamento.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const dataBR = document.getElementById('inputData').value;
-        const horario = document.getElementById('selectHorario').value;
+// 7. Submit Agendamento
+document.getElementById('formAgendamento')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const dataBR = document.getElementById('inputData').value;
+    const horario = document.getElementById('selectHorario').value;
 
-        if (!dataBR || !horario) return alert("Por favor, selecione uma data e um horário.");
+    if (!dataBR || !horario) return alert("Selecione data e horário.");
 
-        const [dia, mes, ano] = dataBR.split('/');
-        const dados = {
-            id_paciente: document.getElementById('selectPaciente').value,
-            id_ubs: document.getElementById('localAgendamento').value,
-            id_tipo_exame: document.getElementById('tipoExameAgendamento').value,
-            id_profissional: localStorage.getItem('id_profissional') || 1, // Fallback para o ID 1 caso não venha nada  
-            dt_agendamento: `${ano}-${mes}-${dia} ${horario}:00`,
-            ds_status: 'Pendente'
-        };
+    const [dia, mes, ano] = dataBR.split('/');
+    const dados = {
+        id_paciente: document.getElementById('selectPaciente').value,
+        id_ubs: document.getElementById('localAgendamento').value,
+        id_tipo_exame: document.getElementById('tipoExameAgendamento').value,
+        id_profissional: localStorage.getItem('id_profissional') || 1,
+        dt_agendamento: `${ano}-${mes}-${dia} ${horario}:00`,
+        ds_status: 'Pendente'
+    };
 
-        const res = await fetch(`${API_URL}/agendar-exame`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(dados)
-        });
-
-        if (res.ok) {
-            alert("✅ Agendamento realizado com sucesso!");
-            formAgendamento.reset();
-            mudarAba('agendamentos');
-        }
+    const res = await fetch(`${API_URL}/agendar-exame`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(dados)
     });
-}
 
-// Event Listeners para revalidar horários
+    if (res.ok) {
+        alert("✅ Sucesso!");
+        e.target.reset();
+        mudarAba('agendamentos');
+    }
+});
+
+// 8. Event Listeners
 document.getElementById('localAgendamento')?.addEventListener('change', atualizarHorariosAgendamento);
 document.getElementById('tipoExameAgendamento')?.addEventListener('change', atualizarHorariosAgendamento);
+document.getElementById('inputData')?.addEventListener('change', atualizarHorariosAgendamento);

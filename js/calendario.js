@@ -1,6 +1,6 @@
 /**
  * Lógica do Calendário Dinâmico - UBS Agudos
- * Inclui o Algoritmo de Gauss para feriados móveis.
+ * Inclui o Algoritmo de Gauss para feriados móveis e disparador de eventos.
  */
 
 const input = document.getElementById("inputData");
@@ -80,12 +80,10 @@ function renderCalendario() {
     const primeiroDia = new Date(ano, mes, 1).getDay();
     const totalDias = new Date(ano, mes + 1, 0).getDate();
 
-    // Preenche espaços vazios antes do primeiro dia do mês
     for (let i = 0; i < primeiroDia; i++) {
         diasContainer.innerHTML += "<div></div>";
     }
 
-    // Cria os dias do mês
     for (let dia = 1; dia <= totalDias; dia++) {
         const data = new Date(ano, mes, dia);
         const diaSemana = data.getDay();
@@ -105,7 +103,11 @@ function renderCalendario() {
                 input.value = dataBR;
                 calendario.style.display = "none";
                 
-                // Função chamada em agendamentos.js para atualizar a grade de horários
+                // NOTIFICAÇÃO DE MUDANÇA: Avisa ao navegador que o valor mudou manualmente
+                input.dispatchEvent(new Event('change'));
+                input.dispatchEvent(new Event('input')); // Garante compatibilidade total
+
+                // Chamada direta para segurança
                 if (typeof atualizarHorariosAgendamento === "function") {
                     atualizarHorariosAgendamento();
                 }

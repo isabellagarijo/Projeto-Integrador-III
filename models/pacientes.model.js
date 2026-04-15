@@ -1,10 +1,11 @@
 const pool = require('../config/db');
 
 /**
- * Pacientes Model - Interação direta com DIM_PACIENTES e indicadores de saúde
+ * Pacientes Model - Interação direta com DIM_PACIENTES, FAT_AGENDAMENTOS e FAT_EXAMES_FEITOS
  */
 const Paciente = {
-    // 1. Busca todas as pacientes e calcula o último exame de cada uma
+    
+    // 1. Dashboard: Lista pacientes e busca a data do último exame na tabela de fatos
     listarComUltimoExame: async () => {
         const query = `
             SELECT p.*, 
@@ -15,28 +16,36 @@ const Paciente = {
         return rows;
     },
 
-    // 2. Lista apenas nomes e IDs para preencher componentes de seleção
+    // 2. Selects: Lista apenas nomes e IDs
     listarNomes: async () => {
         const query = 'SELECT ID_PACIENTE, DS_NOME FROM DIM_PACIENTES ORDER BY DS_NOME ASC';
         const { rows } = await pool.query(query);
         return rows;
     },
 
-    // 3. Busca os dados demográficos de uma paciente pelo ID
+    // 3. Demográficos: Busca dados de uma paciente específica
     buscarPorId: async (id) => {
         const query = 'SELECT * FROM DIM_PACIENTES WHERE ID_PACIENTE = $1';
         const { rows } = await pool.query(query, [id]);
         return rows[0];
     },
 
-    // 4. Busca todo o histórico de agendamentos da paciente
-    buscarHistorico: async (id) => {
-        const query = 'SELECT * FROM FAT_AGENDAMENTOS WHERE ID_PACIENTE = $1 ORDER BY DT_AGENDAMENTO DESC';
+    // 4. Histórico de Exames (Prontuário): JOIN entre Fatos e Dimensão de Exames
+    buscarHistoricoExames: async (id) => {
+        const query = `
+            SELECT 
+                e.*, 
+                d.ds_observacao as tipo_exame
+            FROM fat_exames_feitos e
+            JOIN dim_exames_disponiveis d ON e.id_tipo_exame = d.id_tipo_exame
+            WHERE e.id_paciente = $1
+            ORDER BY e.dt_realizacao DESC`;
+        
         const { rows } = await pool.query(query, [id]);
         return rows;
     },
 
-    // 5. Insere uma nova paciente no banco Neon
+    // 5. Cadastro: Insere nova paciente (Default: Agudos/SP/Ativa)
     criar: async (dados) => {
         const { nome, dt_nascimento, cpf, nr_sus, telefone, email, nm_responsavel, ds_parentesco, tel_responsavel, endereco, numero, bairro, cep, cidade, uf, status_vital } = dados;
         const query = `INSERT INTO DIM_PACIENTES 
@@ -44,11 +53,17 @@ const Paciente = {
             DS_NOME_RESPONSAVEL, DS_PARENTESCO_RESPONSAVEL, DS_CONTATO_RESPONSAVEL, 
             DS_ENDERECO, DS_NUMERO, DS_BAIRRO, DS_CEP, DS_CIDADE, DS_UF, DS_STATUS) 
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING *`;
-        const { rows } = await pool.query(query, [nome, dt_nascimento, cpf, nr_sus, telefone, email, nm_responsavel, ds_parentesco, tel_responsavel, endereco, numero, bairro, cep, cidade || 'Agudos', uf || 'SP', status_vital || 'Ativa']);
+        
+        const { rows } = await pool.query(query, [
+            nome, dt_nascimento, cpf, nr_sus, telefone, email, 
+            nm_responsavel, ds_parentesco, tel_responsavel, 
+            endereco, numero, bairro, cep, 
+            cidade || 'Agudos', uf || 'SP', status_vital || 'Ativa'
+        ]);
         return rows[0];
     },
 
-    // 6. Atualiza o cadastro existente
+    // 6. Edição: Atualiza os dados cadastrais
     atualizar: async (id, dados) => {
         const { nome, dt_nascimento, cpf, nr_sus, telefone, email, nm_responsavel, ds_parentesco, tel_responsavel, endereco, numero, bairro, cep, cidade, uf, status_vital } = dados;
         const query = `
@@ -61,7 +76,7 @@ const Paciente = {
         return await pool.query(query, [nome, dt_nascimento, cpf, nr_sus, telefone, email, nm_responsavel, ds_parentesco, tel_responsavel, endereco, numero, bairro, cep, cidade, uf, status_vital, id]);
     },
 
-    // 7. Estatísticas e Lista para a Busca Ativa
+    // 7. Inteligência/KPIs: Dados para o dashboard de Busca Ativa
     obterDadosBuscaAtiva: async () => {
         const total = await pool.query("SELECT COUNT(*) FROM DIM_PACIENTES WHERE DS_STATUS = 'Ativa'");
         const cobertura = await pool.query("SELECT COUNT(DISTINCT ID_PACIENTE) FROM FAT_EXAMES_FEITOS");

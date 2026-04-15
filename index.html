@@ -37,18 +37,27 @@
         <section id="gestao" class="view-section active">
             <div class="card">
                 <h2>Lista de Pacientes</h2>
-                <select id="filtroStatusVital" onchange="carregarDashboard()" style="margin-bottom: 15px; width: 200px;">
-                    <option value="TODAS">Todas</option>
-                    <option value="Ativa" selected>Apenas Ativas</option>
-                    <option value="Falecida">Falecidas</option>
-                    <option value="Mudou-se">Mudaram-se</option>
-                </select>
+                
+                <div style="display: flex; gap: 15px; margin-bottom: 20px; align-items: center;">
+                    <div style="flex: 1; position: relative;">
+                        <input type="text" id="inputBuscaTabela" placeholder="🔍 Digite o nome do paciente para buscar..." 
+                               onkeyup="filtrarTabelaPacientes()" 
+                               style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #ddd;">
+                    </div>
+                    <select id="filtroStatusVital" onchange="carregarDashboard()" style="width: 200px; padding: 12px; border-radius: 8px;">
+                        <option value="TODAS">Todas</option>
+                        <option value="Ativa" selected>Apenas Ativas</option>
+                        <option value="Falecida">Falecidas</option>
+                        <option value="Mudou-se">Mudaram-se</option>
+                    </select>
+                </div>
+
                 <table>
                     <thead>
                         <tr>
                             <th>Nome</th><th>Idade</th><th>CPF</th><th>Bairro</th>
                             <th>Último Exame</th><th style="text-align:center;">Risco</th>
-                            <th style="text-align:center;">Contato</th><th style="text-align:right;">Ação</th>
+                            <th style="text-align:right;">Ações</th>
                         </tr>
                     </thead>
                     <tbody id="corpoTabelaPacientes"></tbody>
@@ -59,9 +68,28 @@
         <section id="agendamentos" class="view-section">
             <div class="card">
                 <h2>Lista de Chamada</h2>
+
+                <div style="display: flex; gap: 15px; margin-bottom: 20px; align-items: center;">
+                    <div style="flex: 1;">
+                        <input type="text" id="buscaAgendamentoNome" placeholder="🔍 Buscar paciente na lista de chamada..." 
+                               onkeyup="filtrarAgendamentosPorNome()" 
+                               style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #ddd;">
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <label for="filtroDataAgendamento" style="font-size: 0.8rem; font-weight: bold; color: #64748b;">DATA:</label>
+                        <input type="date" id="filtroDataAgendamento" onchange="carregarAgendamentos()" 
+                               style="width: 200px; padding: 12px; border-radius: 8px; border: 1px solid #ddd;">
+                    </div>
+                </div>
+
                 <table>
                     <thead>
-                        <tr><th>Paciente</th><th>Data</th><th>Status</th><th>Presença</th></tr>
+                        <tr>
+                            <th>Paciente</th>
+                            <th>Horário</th>
+                            <th>Status</th>
+                            <th style="text-align:center;">Tipo</th> <th style="text-align:center;">Laudo</th> <th style="text-align:right;">Presença</th>
+                        </tr>
                     </thead>
                     <tbody id="corpoTabelaAgendamentos"></tbody>
                 </table>
@@ -90,10 +118,8 @@
                 <form id="formAgendamento">
                     <label>Tipo de Exame:</label>
                     <select id="tipoExameAgendamento" required></select>
-                    
                     <label>Paciente:</label>
                     <select id="selectPaciente" required></select>
-                    
                     <label>Local de Realização (UBS/ESF):</label>
                     <select id="localAgendamento" required></select>
                     
@@ -113,7 +139,6 @@
                                 <div id="dias" class="dias"></div>
                             </div>
                         </div>
-
                         <div style="flex: 1;">
                             <label>Horário:</label>
                             <select id="selectHorario" required></select>
@@ -142,14 +167,18 @@
                         </div>
 
                         <div><label>📞 Telefone:</label><input type="text" id="f_telefone_paciente" readonly></div>
-                        <div><label>📎 Anexar Exame:</label><input type="file" id="f_arquivo_exame"></div>
+                        <div><label>📎 Anexar Exame (PDF/IMG):</label><input type="file" id="inputAnexoExame"></div>
 
-                        <h4>Dados do Exame</h4>
+                        <h4 style="grid-column: span 2; margin-top: 15px; border-bottom: 1px solid #eee;">Dados do Exame</h4>
                         <div><label>Data Realização:</label><input type="date" id="f_dt_realizacao" readonly></div>
                         <div><label>Data Resultado:</label><input type="date" id="f_dt_resultado" readonly></div>
-                        <textarea id="f_ds_resultado" placeholder="Observações" style="grid-column: span 2; height: 60px;"></textarea>
+                        
+                        <div style="grid-column: span 2;">
+                            <label>Observações:</label>
+                            <textarea id="f_ds_resultado" placeholder="Descreva observações ou laudo rápido..." style="width: 100%; height: 80px;"></textarea>
+                        </div>
 
-                        <h4>Agendamento de Retorno</h4>
+                        <h4 style="grid-column: span 2; margin-top: 15px; border-bottom: 1px solid #eee;">Agendamento de Retorno</h4>
                         <div><label>Data do Retorno:</label><input type="date" id="f_dt_retorno" onchange="validarDiaUtil(this.value)"></div>
                         <div><label>Horário:</label><select id="f_hr_retorno" required></select></div>
                     </div>
@@ -165,9 +194,9 @@
             <h2 id="tituloModalCadastro">Novo Cadastro</h2>
             <form id="formCadastro">
                 <div class="form-grid">
-                    <h4>Identificação</h4>
+                    <h4 style="grid-column: span 2;">Identificação</h4>
                     <input type="text" id="nome" placeholder="Nome Completo *" required style="grid-column: span 2;">
-                    <input type="date" id="dt_nascimento" required>
+                    <input type="date" id="dt_nascimento" required title="Data de Nascimento">
                     <input type="text" id="cpf" placeholder="CPF *" required>
                     <input type="text" id="nr_sus" placeholder="SUS *" required>
                     <input type="text" id="telefone" placeholder="Telefone *" required>
@@ -177,28 +206,32 @@
                         <option value="Falecida">Falecida</option>
                         <option value="Mudou-se">Mudou-se</option>
                     </select>
-                    <h4>Endereço</h4>
+
+                    <h4 style="grid-column: span 2;">Endereço</h4>
                     <input type="text" id="cep" placeholder="CEP *" required onblur="buscarEndereco(this.value)">
                     <input type="text" id="endereco" placeholder="Rua *" required>
                     <input type="text" id="numero" placeholder="Nº *" required>
                     <input type="text" id="bairro" placeholder="Bairro *" required>
-                    <input type="text" id="cidade" value="Agudos"><input type="text" id="uf" value="SP">
+                    <input type="text" id="cidade" value="Agudos" readonly>
+                    <input type="text" id="uf" value="SP" readonly>
                 </div>
-                <button type="submit" style="margin-top: 25px; width: 100%; padding: 15px; background: var(--primary); color: white; border: none; border-radius: 12px; cursor: pointer;">Finalizar</button>
+                <button type="submit" style="margin-top: 25px; width: 100%; padding: 15px; background: var(--primary); color: white; border: none; border-radius: 12px; cursor: pointer;">Salvar Cadastro</button>
             </form>
         </div>
     </div>
 
     <div id="modalHistorico" class="modal">
-        <div class="modal-content">
+        <div class="modal-content" style="max-width: 700px;">
             <span class="close" onclick="fecharHistorico()">&times;</span>
-            <div style="display: flex; justify-content: space-between;">
-                <h2 id="modal-titulo">Prontuário</h2>
-                <button id="btn-abrir-edicao">✏️ Editar</button>
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 10px;">
+                <h2 id="modal-titulo" style="margin: 0;">Prontuário</h2>
+                <button id="btn-abrir-edicao" onclick="prepararEdicao()" style="background:var(--primary); color:#fff; border:none; padding:8px 12px; border-radius:8px; cursor:pointer;">
+                    ✏️ Editar Cadastro
+                </button>
             </div>
-            <div id="modal-corpo-detalhes" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; background: #f8fafc; padding: 20px; border-radius: 15px; margin-top: 15px;"></div>
-            <hr>
-            <h3>Histórico de Exames</h3>
+            <div id="modal-corpo-detalhes" style="margin-top: 20px;"></div>
+            <hr style="margin: 25px 0; border: 0; border-top: 1px solid #eee;">
+            <h3 style="color: var(--secondary);">📚 Linha do Tempo (Exames)</h3>
             <div id="modal-lista-exames"></div>
         </div>
     </div>
