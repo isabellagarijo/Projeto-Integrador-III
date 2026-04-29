@@ -82,13 +82,13 @@ async function carregarRetornos() {
     }
 }
 
-// 4. Renderizador Unificado com Correção de Hora
+// 4. Renderizador Unificado (Identifica o Checkbox e o Arquivo de Laudo)
 function renderizarTabela(dados, idCorpo, ehAbaRetorno) {
     const corpo = document.getElementById(idCorpo);
     if (!corpo) return;
 
     if (dados.length === 0) {
-        corpo.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:20px; color:#64748b;">Nenhum registro para hoje.</td></tr>`;
+        corpo.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:20px; color:#64748b;">Nenhum registro encontrado.</td></tr>`;
         return;
     }
 
@@ -96,37 +96,47 @@ function renderizarTabela(dados, idCorpo, ehAbaRetorno) {
         const idA = a.id_agendamentos || a.ID_AGENDAMENTOS;
         const nomePac = a.ds_nome || a.DS_NOME || 'Paciente';
         const st = (a.ds_status || a.DS_STATUS || 'Pendente').toLowerCase();
-
-        // --- A CHAVE DA CORREÇÃO AQUI ---
-        const dataRaw = a.dt_agendamento || a.DT_AGENDAMENTO;
-        const dataObjeto = new Date(dataRaw);
         
-        // toLocaleTimeString converte automaticamente do UTC do banco para o fuso do seu PC (Agudos)
-        const hora = dataObjeto.toLocaleTimeString('pt-BR', { 
-            hour: '2-digit', 
-            minute: '2-digit' 
-        });
-        // --------------------------------
+        // CORREÇÃO: Detecta se é retorno pela observação ou pelo tipo de exame
+        const obs = (a.ds_observacao || a.DS_OBSERVACAO || "").toUpperCase();
+        const tipoOriginal = (a.tipo_exame || "").toUpperCase();
+        const ehRetornoRegistro = obs.includes("RETORNO") || tipoOriginal.includes("RETORNO");
 
+        // Correção de Fuso
+        const hora = new Date(a.dt_agendamento || a.DT_AGENDAMENTO).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+        // Lógica de LAUDO: Se houver um caminho de arquivo, mostra o botão de download
         const caminhoAnexo = a.ds_resultado || a.DS_RESULTADO || "";
         const temArquivo = caminhoAnexo.toLowerCase().includes('uploads');
+        const linkLimpo = caminhoAnexo.replace(/\\/g, '/');
+
         const btnLaudo = temArquivo 
-            ? `<button onclick="window.open('${API_URL}/${caminhoAnexo.replace(/\\/g, '/')}', '_blank')" class="btn-lupa-mini" style="background:#6366f1; color:white; padding:4px 8px; border-radius:6px; border:none; cursor:pointer;">📄 Laudo</button>` 
-            : '<span style="color:#cbd5e1; font-size:0.7rem;">---</span>';
+            ? `<button onclick="window.open('${API_URL}/${linkLimpo}', '_blank')" 
+                       style="background:#6366f1; color:white; border:none; padding:5px 10px; border-radius:6px; cursor:pointer; font-weight:bold; font-size:0.7rem;">
+                📥 BAIXAR
+               </button>` 
+            : '<span style="color:#cbd5e1; font-size:0.8rem;">---</span>';
 
-        const badgeTipo = (a.tipo_exame || a.DS_OBSERVACAO || "").toLowerCase().includes('retorno')
-            ? `<span class="status-badge" style="background:#ede9fe; color:#6d28d9;">RETORNO</span>`
-            : `<span class="status-badge" style="background:#e0f2fe; color:#0369a1;">EXAME</span>`;
+        // Badge de TIPO: Muda a cor se for Retorno
+        const badgeTipo = ehRetornoRegistro
+            ? `<span class="status-badge" style="background:#ede9fe; color:#6d28d9; border: 1px solid #ddd;">RETORNO</span>`
+            : `<span class="status-badge" style="background:#e0f2fe; color:#0369a1; border: 1px solid #ddd;">EXAME</span>`;
 
-        let acoes = st === 'pendente' 
+        let acoes = st === 'pendente' || st === 'retorno pendente'
             ? `<div style="display:flex; gap:8px; justify-content: flex-end;">
                 <button class="btn-circle" style="background:#dcfce7; color:#166534" onclick="confirmarPresenca(${idA}, '${nomePac}', ${ehAbaRetorno})">✅</button>
                 <button class="btn-circle" style="background:#fee2e2; color:#991b1b" onclick="marcarFalta(${idA}, ${ehAbaRetorno})">❌</button>
                </div>`
             : `<button class="btn-circle" style="background:#f1f5f9" onclick="reverterStatus(${idA}, ${ehAbaRetorno})">🔄</button>`;
 
-        return `<tr><td><b>${nomePac}</b></td><td>${hora}</td><td><span class="status-badge ${st}">${st}</span></td>
-                <td class="text-center">${badgeTipo}</td><td class="text-center">${btnLaudo}</td><td class="text-right">${acoes}</td></tr>`;
+        return `<tr>
+                    <td><b>${nomePac}</b></td>
+                    <td>${hora}h</td>
+                    <td><span class="status-badge ${st}">${st.toUpperCase()}</span></td>
+                    <td class="text-center">${badgeTipo}</td>
+                    <td class="text-center">${btnLaudo}</td>
+                    <td class="text-right">${acoes}</td>
+                </tr>`;
     }).join('');
 }
 
@@ -174,7 +184,7 @@ async function carregarExamesSelect() {
     }
 }
 
-// 7. Inteligência de Vagas e Horários
+// 7. Submit Agendamento - Agora com detecção de Retorno
 async function atualizarHorariosAgendamento() {
     const dataBR = document.getElementById('inputData').value;
     const idUBS = document.getElementById('localAgendamento').value;
@@ -209,21 +219,28 @@ async function atualizarHorariosAgendamento() {
     } catch (err) { console.error(err); }
 }
 
-// 8. Submit do Formulário de Agendamento
+// 8. Submit Agendamento (Garante que a etiqueta "RETORNO" seja salva)
 document.getElementById('formAgendamento')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const dataBR = document.getElementById('inputData').value;
     const horario = document.getElementById('selectHorario').value;
+    const checkRetorno = document.getElementById('checkRetorno').checked;
+
     if (!dataBR || !horario) return alert("Selecione data e horário.");
 
     const [dia, mes, ano] = dataBR.split('/');
+    const selectExame = document.getElementById('tipoExameAgendamento');
+    const nomeExame = selectExame.options[selectExame.selectedIndex].text;
+
     const dados = {
         id_paciente: document.getElementById('selectPaciente').value,
         id_ubs: document.getElementById('localAgendamento').value,
-        id_tipo_exame: document.getElementById('tipoExameAgendamento').value,
+        id_tipo_exame: selectExame.value,
         id_profissional: localStorage.getItem('id_profissional') || 1,
         dt_agendamento: `${ano}-${mes}-${dia} ${horario}:00`,
-        ds_status: 'Pendente'
+        ds_status: checkRetorno ? 'Retorno Pendente' : 'Pendente',
+        // Salvamos com o prefixo para a tabela ler depois
+        ds_observacao: checkRetorno ? `RETORNO: ${nomeExame}` : nomeExame 
     };
 
     const res = await fetch(`${API_URL}/agendar-exame`, {
@@ -233,9 +250,9 @@ document.getElementById('formAgendamento')?.addEventListener('submit', async (e)
     });
 
     if (res.ok) {
-        alert("✅ Agendamento realizado!");
+        alert(checkRetorno ? "✅ Retorno marcado!" : "✅ Agendamento realizado!");
         e.target.reset();
-        mudarAba('agendamentos');
+        mudarAba(checkRetorno ? 'retornos' : 'agendamentos');
     }
 });
 

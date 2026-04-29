@@ -1,5 +1,5 @@
 /**
- * Exames.js - Gestão de Resultados e Agendamento de Retorno
+ * Exames.js - Gestão de Resultados e Anexo de Documentos
  * UBS Agudos - Projeto Integrador III
  */
 
@@ -28,7 +28,7 @@ async function carregarAgendamentosParaResultado() {
         const dados = await res.json();
         const lista = document.getElementById('listaOpcoes');
         
-        // Filtra apenas quem já coletou o exame mas ainda não tem resultado finalizado
+        // Filtra apenas quem já coletou o exame (Realizado)
         const realizados = dados.filter(a => 
             (a.ds_status || a.DS_STATUS || '').toLowerCase() === 'realizado'
         );
@@ -65,7 +65,7 @@ async function carregarAgendamentosParaResultado() {
 function selecionarPaciente(nome, id, idTipo, idPac, fone, dataAgend) {
     document.getElementById('inputBuscaPaciente').value = nome;
     
-    // Preenchimento dos IDs (Campos Hidden no HTML)
+    // Preenchimento dos IDs ocultos
     document.getElementById('f_id_agendamento').value = id;
     document.getElementById('f_id_tipo_exame').value = idTipo;
     document.getElementById('f_id_paciente').value = idPac;
@@ -81,50 +81,7 @@ function selecionarPaciente(nome, id, idTipo, idPac, fone, dataAgend) {
     document.getElementById('listaOpcoes').style.display = 'none';
 }
 
-// 4. Lógica de Agendamento de Retorno (Filtro de Dias Úteis)
-async function validarDiaUtil(valor) {
-    if (!valor) return;
-    const data = new Date(valor + 'T00:00:00');
-    
-    // 0 = Domingo, 6 = Sábado
-    if (data.getDay() === 0 || data.getDay() === 6) {
-        alert("⚠️ Atenção: A UBS Agudos não realiza atendimentos aos finais de semana. Por favor, escolha um dia útil.");
-        document.getElementById('f_dt_retorno').value = "";
-        return;
-    }
-    gerarGradeHorariosRetorno(valor);
-}
-
-async function gerarGradeHorariosRetorno(data) {
-    const select = document.getElementById('f_hr_retorno');
-    try {
-        // Busca vagas específicas para retorno no servidor
-        const res = await fetch(`${API_URL}/api/vagas-retorno?data=${data}`);
-        const ocupacao = await res.json();
-        
-        select.innerHTML = '<option value="">Escolha o Horário...</option>';
-        
-        // Grade padrão UBS: 07:00 às 17:30
-        for (let h = 7; h <= 17; h++) {
-            for (let m = 0; m < 60; m += 30) {
-                const hr = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
-                const qtd = ocupacao[hr] || 0;
-                const opt = document.createElement('option');
-                opt.value = hr;
-                
-                if (qtd >= 2) { // Limite de 2 retornos por vaga
-                    opt.textContent = `${hr} - 🚫 LOTADO`;
-                    opt.disabled = true;
-                } else {
-                    opt.textContent = `${hr} - Disponível`;
-                }
-                select.appendChild(opt);
-            }
-        }
-    } catch (err) { console.error("Erro ao gerar grade de retorno:", err); }
-}
-
-// 5. ENVIO DO FORMULÁRIO (Upload de PDF + Dados do Retorno)
+// 4. ENVIO DO FORMULÁRIO (Upload de PDF + Finalização)
 document.getElementById('formFinalizarExame')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     
@@ -134,7 +91,7 @@ document.getElementById('formFinalizarExame')?.addEventListener('submit', async 
         return;
     }
 
-    // FormData é obrigatório para enviar arquivos (Multer)
+    // FormData para suportar o arquivo PDF/IMG
     const formData = new FormData();
     formData.append('id_agendamento', idAgend);
     formData.append('id_tipo_exame', document.getElementById('f_id_tipo_exame').value);
@@ -143,10 +100,6 @@ document.getElementById('formFinalizarExame')?.addEventListener('submit', async 
     formData.append('dt_resultado', document.getElementById('f_dt_resultado').value);
     formData.append('ds_resultado', document.getElementById('f_ds_resultado').value);
     
-    const dataRetorno = document.getElementById('f_dt_retorno').value;
-    const horaRetorno = document.getElementById('f_hr_retorno').value;
-    formData.append('dt_retorno', `${dataRetorno} ${horaRetorno}:00`);
-
     // Captura o PDF anexado
     const inputArquivo = document.getElementById('inputAnexoExame'); 
     if (inputArquivo && inputArquivo.files[0]) {
@@ -156,13 +109,13 @@ document.getElementById('formFinalizarExame')?.addEventListener('submit', async 
     try {
         const res = await fetch(`${API_URL}/api/exames/finalizar`, {
             method: 'POST',
-            body: formData // O navegador define o Content-Type automaticamente como multipart/form-data
+            body: formData
         });
 
         if (res.ok) {
-            alert("✅ Sucesso! Exame digitalizado e retorno agendado para " + dataRetorno);
+            alert("✅ Sucesso! Resultado e documento salvos com sucesso.");
             resetarFormularioExame();
-            // Volta para a gestão de pacientes para ver o prontuário atualizado
+            // Redireciona para a aba de Gestão para ver o prontuário atualizado
             if (typeof mudarAba === 'function') mudarAba('gestao');
         } else {
             const erro = await res.json();
@@ -193,5 +146,6 @@ function resetarFormularioExame() {
     if (form) form.reset();
     document.getElementById('f_id_agendamento').value = "";
     document.getElementById('f_id_paciente').value = "";
+    document.getElementById('inputBuscaPaciente').value = "";
     document.getElementById('listaOpcoes').style.display = 'none';
 }
