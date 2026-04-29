@@ -14,6 +14,9 @@
         <h2>UBS Agudos | PI III</h2>
         <button onclick="mudarAba('gestao')" id="btn-gestao" class="nav-btn active">👥 Pacientes</button>
         <button onclick="mudarAba('agendamentos')" id="btn-agendamentos" class="nav-btn">📅 Agendamentos</button>
+        
+        <button onclick="mudarAba('retornos')" id="btn-retornos" class="nav-btn">🏥 Lista de Retorno</button>
+        
         <button onclick="mudarAba('agendar-novo')" id="btn-agendar-novo" class="nav-btn">➕ Agendar</button>
         <button onclick="mudarAba('busca-ativa')" id="btn-busca-ativa" class="nav-btn">📊 Busca Ativa</button>
         <button onclick="mudarAba('exames-feitos')" id="btn-exames-feitos" class="nav-btn">🧪 Resultados/Retorno</button>
@@ -88,12 +91,45 @@
                             <th>Paciente</th>
                             <th>Horário</th>
                             <th>Status</th>
-                            <th style="text-align:center;">Tipo</th> <th style="text-align:center;">Laudo</th> <th style="text-align:right;">Presença</th>
+                            <th style="text-align:center;">Tipo</th> 
+                            <th style="text-align:center;">Laudo</th> 
+                            <th style="text-align:right;">Presença</th>
                         </tr>
                     </thead>
                     <tbody id="corpoTabelaAgendamentos"></tbody>
                 </table>
             </div>
+        </section>
+
+        <section id="retornos" class="view-section">
+        <div class="card">
+            <h2>🏥 Lista de Retorno (Médico/Resultados)</h2>
+            
+            <div style="display: flex; gap: 15px; margin-bottom: 20px; align-items: center;">
+                <div style="flex: 1;">
+                    <input type="text" id="buscaRetornoNome" placeholder="🔍 Buscar por nome do paciente..." 
+                        onkeyup="filtrarRetornos()" 
+                        style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #ddd;">
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <label style="font-size: 0.8rem; font-weight: bold; color: #64748b;">DATA:</label>
+                    <input type="date" id="filtroDataRetorno" onchange="carregarRetornos()" 
+                        style="width: 200px; padding: 12px; border-radius: 8px; border: 1px solid #ddd;">
+                </div>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Paciente</th>
+                        <th>Horário</th> <th>Tipo</th>
+                        <th style="text-align:center;">Status</th>
+                        <th style="text-align:right;">Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="corpoTabelaRetornos"></tbody>
+            </table>
+        </div>
         </section>
 
         <section id="busca-ativa" class="view-section">
