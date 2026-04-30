@@ -82,11 +82,13 @@ const Paciente = {
         const cobertura = await pool.query("SELECT COUNT(DISTINCT ID_PACIENTE) FROM FAT_EXAMES_FEITOS");
         
         const queryAlerta = `
-            SELECT DISTINCT p.ID_PACIENTE, p.DS_NOME, p.DS_TELEFONE, p.DS_BAIRRO
+            SELECT DISTINCT p.ID_PACIENTE, p.DS_NOME, p.DS_TELEFONE, p.DS_BAIRRO, MAX(e.dt_realizacao) as dt_ultimo_exame
             FROM DIM_PACIENTES p
             LEFT JOIN FAT_AGENDAMENTOS a ON p.ID_PACIENTE = a.ID_PACIENTE
+            LEFT JOIN FAT_EXAMES_FEITOS e ON p.ID_PACIENTE = e.ID_PACIENTE
             WHERE p.DS_STATUS = 'Ativa'
             AND (LOWER(a.DS_STATUS) = 'faltoso' OR a.ID_PACIENTE IS NULL)
+            GROUP BY p.ID_PACIENTE, p.DS_NOME, p.DS_TELEFONE, p.DS_BAIRRO
             ORDER BY p.DS_NOME ASC`;
             
         const listaAlerta = await pool.query(queryAlerta);

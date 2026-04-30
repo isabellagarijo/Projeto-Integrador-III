@@ -1,6 +1,6 @@
 /**
  * Pacientes.js - Front-end de Gestão de Prontuário e Cadastro
- * UBS Agudos - Sincronizado com o Histórico Cronológico
+ * SISMULHER - Sincronizado com o Histórico Cronológico
  */
 
 let pacienteEmEdicao = null; // null = Cadastro / ID = Edição
@@ -32,21 +32,25 @@ async function carregarDashboard() {
 
             return `
                 <tr>
-                    <td><b>${p.ds_nome || p.DS_NOME}</b></td>
+                    <td style="padding: 16px;"><b>${p.ds_nome || p.DS_NOME}</b></td>
                     <td>${idade}</td>
                     <td>${p.ds_cpf || p.DS_CPF || '---'}</td>
                     <td>${p.ds_bairro || p.DS_BAIRRO || '---'}</td>
                     <td>${ultimo ? new Date(ultimo).toLocaleDateString('pt-BR') : 'Nunca'}</td>
                     <td style="text-align:center;"><span class="risco-ponto ${classeRisco}"></span></td>
                     <td style="text-align:right;">
-                        <button onclick="abrirProntuario(${id})" class="btn-lupa-mini" style="background:#3b82f6; color:white; border:none; padding:7px 12px; border-radius:6px; cursor:pointer;">📁 Prontuário</button>
+                        <button onclick="abrirProntuario(${id})" 
+                                class="btn-lupa-mini" 
+                                style="background:var(--primary); color:white; border:none; padding:7px 12px; border-radius:8px; cursor:pointer; font-weight:600; box-shadow: 0 2px 4px rgba(99, 102, 241, 0.2);">
+                            📁 Prontuário
+                        </button>
                     </td>
                 </tr>`;
         }).join('');
     } catch (err) { console.error("Erro ao carregar dashboard:", err); }
 }
 
-// 2. Prontuário e Histórico Cronológico (CORRIGIDO)
+// 2. Prontuário e Histórico Cronológico (COM CORES SISMULHER)
 async function abrirProntuario(idPaciente) {
     try {
         const modal = document.getElementById('modalHistorico');
@@ -63,7 +67,7 @@ async function abrirProntuario(idPaciente) {
 
         document.getElementById('modal-titulo').innerText = `Prontuário: ${p.ds_nome || p.DS_NOME}`;
         document.getElementById('modal-corpo-detalhes').innerHTML = `
-            <div class="patient-details-box" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.9rem; background: #f8fafc; padding: 15px; border-radius: 10px; border: 1px solid #e2e8f0;">
+            <div class="patient-details-box" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.9rem; background: #f8fafc; padding: 15px; border-radius: 12px; border: 1px solid #e2e8f0;">
                 <div><p><b>Status:</b> ${p.ds_status || 'Ativa'}</p><p><b>CPF:</b> ${p.ds_cpf || '---'}</p></div>
                 <div><p><b>Bairro:</b> ${p.ds_bairro || '---'}</p><p><b>SUS:</b> ${p.cd_cns_sus || p.nr_sus || '---'}</p></div>
             </div>`;
@@ -76,7 +80,6 @@ async function abrirProntuario(idPaciente) {
             return;
         }
 
-        // Ordenação por data (Mais recente primeiro)
         exames.sort((a, b) => {
             const dataA = new Date(a.dt_agendamento || a.DT_AGENDAMENTO || a.dt_realizacao || 0);
             const dataB = new Date(b.dt_agendamento || b.DT_AGENDAMENTO || b.dt_realizacao || 0);
@@ -84,15 +87,12 @@ async function abrirProntuario(idPaciente) {
         });
 
         listaExames.innerHTML = exames.map(e => {
-            // Tenta buscar a data em todas as colunas possíveis que o Postgres costuma retornar
             const dataRaw = e.dt_agendamento || e.DT_AGENDAMENTO || e.dt_realizacao || e.DT_REALIZACAO;
             let dataF = "Data Indisp.";
 
             if (dataRaw) {
-                // Sanitização: Força string, troca espaço por T e remove milissegundos se houver
                 const dataString = String(dataRaw).replace(' ', 'T').split('.')[0];
                 const d = new Date(dataString);
-                
                 if (!isNaN(d.getTime())) {
                     dataF = d.toLocaleDateString('pt-BR');
                 }
@@ -112,8 +112,8 @@ async function abrirProntuario(idPaciente) {
                     </p>
                     ${ehArquivo ? `
                         <button onclick="window.open('${API_URL}/${linkLimpo}', '_blank')" 
-                                style="width:100%; background:#3b82f6; color:white; border:none; padding:8px; border-radius:6px; cursor:pointer; margin-top:10px; font-weight:bold; font-size:0.8rem;">
-                            📥 Abrir Laudo PDF
+                                style="width:100%; background:var(--primary); color:white; border:none; padding:8px; border-radius:6px; cursor:pointer; margin-top:10px; font-weight:bold; font-size:0.8rem; transition: 0.2s; box-shadow: 0 4px 6px rgba(99, 102, 241, 0.2);">
+                            📥 BAIXAR PDF
                         </button>` : ''}
                 </div>`;
         }).join('');

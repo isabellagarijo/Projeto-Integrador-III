@@ -9,7 +9,6 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
     <nav class="sidebar">
         <h2>SISMULHER</h2>
         <button onclick="mudarAba('gestao')" id="btn-gestao" class="nav-btn active">👥 Pacientes</button>
@@ -25,13 +24,15 @@
 
     <main class="main-content">
         
-        <header class="top-header">
-            <div class="user-info">
-                <span>Bem-vinda, <strong id="nomeProfissional">Carregando...</strong></span>
+        <header class="top-header" style="background: transparent; border: none; position: absolute; top: 20px; right: 40px; z-index: 10;">
+            <div class="user-menu-wrapper" style="background: white; padding: 10px 20px; border-radius: 12px; display: flex; align-items: center; gap: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); border: 1px solid #e2e8f0;">
+                <div class="user-info" style="margin: 0;">
+                    <span style="color: #475569; font-size: 0.9rem;">Bem-vinda, <strong id="nomeProfissional" style="color: var(--primary);">Carregando...</strong></span>
+                </div>
+                <button class="btn-logout" onclick="realizarLogout()" style="background: #fee2e2; color: #991b1b; border: none; padding: 8px 15px; border-radius: 8px; font-weight: 600; cursor: pointer;">
+                    Sair 🚪
+                </button>
             </div>
-            <button class="btn-logout" onclick="realizarLogout()">
-                Sair 🚪
-            </button>
         </header>
 
         <section id="gestao" class="view-section active">
@@ -121,39 +122,62 @@
             </div>
         </section>
 
-        <section id="busca-ativa" class="view-section">
-            <div class="card">
-                <h2>📊 Inteligência de Dados</h2>
-                <div class="kpi-container">
-                    <div class="kpi-card"><small>TOTAL MULHERES</small><h3 id="stat-total">0</h3></div>
-                    <div class="kpi-card" style="border-left-color: var(--success);"><small>EXAMES EM DIA</small><h3 id="stat-realizados">0</h3></div>
-                    <div class="kpi-card" style="border-left-color: var(--danger);"><small>ALERTAS / FALTAS</small><h3 id="stat-alertas">0</h3></div>
-                </div>
-                <h3>🚨 Prioridade de Contato</h3>
-                <table>
-                    <thead><tr><th>Paciente</th><th>Telefone</th><th>Bairro</th><th>Ação</th></tr></thead>
-                    <tbody id="corpoBuscaAtiva"></tbody>
-                </table>
+<section id="busca-ativa" class="view-section">
+    <div class="card">
+        <h2>📊 Inteligência de Dados</h2>
+        <div class="kpi-container">
+            <div class="kpi-card"><small>TOTAL MULHERES</small><h3 id="stat-total">0</h3></div>
+            <div class="kpi-card" style="border-left-color: var(--success);"><small>EXAMES EM DIA</small><h3 id="stat-realizados">0</h3></div>
+            <div class="kpi-card" style="border-left-color: var(--danger);"><small>ALERTAS / FALTAS</small><h3 id="stat-alertas">0</h3></div>
+            
+            <!-- NOVO INDICADOR: Prioridade de Saúde Pública -->
+            <div class="kpi-card" style="border-left-color: #7c3aed;">
+                <small>CRÍTICO (3 ANOS+ OU NUNCA)</small>
+                <h3 id="stat-critico" style="color: #7c3aed;">0</h3>
             </div>
-        </section>
+        </div>
+
+        <h3 style="color: var(--primary); margin-top: 30px;">🚨 Prioridade de Contato</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Paciente</th>
+                    <th>Telefone</th>
+                    <th>Bairro</th>
+                    <th style="text-align:center;">Status de Risco</th> <!-- Nova Coluna -->
+                    <th style="text-align:right;">Ação</th>
+                </tr>
+            </thead>
+            <tbody id="corpoBuscaAtiva">
+                <!-- O JavaScript vai preencher aqui com o badge .status-badge.critico -->
+            </tbody>
+        </table>
+    </div>
+</section>
 
         <section id="agendar-novo" class="view-section">
-            <div class="card" style="max-width: 500px; margin: auto;">
-                <h2 style="text-align: center;">Agendamento</h2>
+            <div class="card" style="max-width: 1000px; margin: auto; padding: 40px;">
+                <h2 style="text-align: center; color: var(--primary); margin-bottom: 30px;">Agendamento</h2>
                 <form id="formAgendamento">
-                    <label>Tipo de Exame:</label>
-                    <select id="tipoExameAgendamento" required></select>
+                    <div style="margin-bottom: 25px;">
+                        <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #475569;">Tipo de Exame:</label>
+                        <select id="tipoExameAgendamento" required style="width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #dee2e6;"></select>
+                    </div>
                     
-                    <label>Paciente:</label>
-                    <select id="selectPaciente" required></select>
+                    <div style="margin-bottom: 25px;">
+                        <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #475569;">Paciente:</label>
+                        <select id="selectPaciente" required style="width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #dee2e6;"></select>
+                    </div>
                     
-                    <label>Local de Realização (UBS/ESF):</label>
-                    <select id="localAgendamento" required></select>
+                    <div style="margin-bottom: 25px;">
+                        <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #475569;">Local de Realização (UBS/ESF):</label>
+                        <select id="localAgendamento" required style="width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #dee2e6;"></select>
+                    </div>
                     
-                    <div style="display: flex; gap: 10px;">
+                    <div style="display: flex; gap: 20px; margin-bottom: 25px;">
                         <div style="flex: 1; position: relative;">
-                            <label>Data:</label>
-                            <input type="text" id="inputData" class="input-data" placeholder="Selecione data" readonly>
+                            <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #475569;">Data:</label>
+                            <input type="text" id="inputData" class="input-data" placeholder="Selecione data" readonly style="width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #dee2e6; background: #fff; cursor: pointer;">
                             <div id="calendario" class="calendario">
                                 <div class="header">
                                     <button type="button" id="prev">❮</button>
@@ -167,17 +191,17 @@
                             </div>
                         </div>
                         <div style="flex: 1;">
-                            <label>Horário:</label>
-                            <select id="selectHorario" required></select>
+                            <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #475569;">Horário:</label>
+                            <select id="selectHorario" required style="width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #dee2e6;"></select>
                         </div>
                     </div>
 
-                    <div style="margin-top: 15px; background: #f1f5f9; padding: 12px; border-radius: 8px; display: flex; align-items: center; gap: 10px; cursor: pointer;">
-                        <input type="checkbox" id="checkRetorno" style="width: 20px; height: 20px; cursor: pointer;">
+                    <div style="margin-top: 15px; background: #f8fafc; padding: 15px; border-radius: 12px; display: flex; align-items: center; gap: 12px; cursor: pointer; border: 1px solid #e2e8f0;">
+                        <input type="checkbox" id="checkRetorno" style="width: 20px; height: 20px; cursor: pointer; accent-color: var(--primary);">
                         <label for="checkRetorno" style="font-weight: bold; color: #1e293b; cursor: pointer; margin: 0;">Marcar como RETORNO de exame</label>
                     </div>
 
-                    <button type="submit" style="margin-top:20px; width:100%; padding:15px; background:var(--primary); color:white; border:none; border-radius:10px; cursor:pointer;">Agendar Horário</button>
+                    <button type="submit" style="margin-top:30px; width:100%; padding:18px; background:var(--primary); color:white; border:none; border-radius:12px; cursor:pointer; font-weight: bold; font-size: 1rem; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);">Agendar Horário</button>
                 </form>
             </div>
         </section>
@@ -187,8 +211,8 @@
                 <h2>🧪 Lançar Resultados e Anexar Documentos</h2>
                 <form id="formFinalizarExame">
                     <div class="form-grid">
-                        <div style="grid-column: span 2; position: relative;">
-                            <label>🔍 Selecionar Paciente:</label>
+                        <div style="grid-column: span 2; position: relative; margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #475569;">🔍 Selecionar Paciente:</label>
                             <div id="customDropdown" class="custom-dropdown" onclick="toggleDropdown()">
                                 <input type="text" id="inputBuscaPaciente" placeholder="Pesquisar Nome ou CPF..." oninput="filtrarOpcoes(this.value)" autocomplete="off">
                                 <span class="seta-dropdown">▼</span>
@@ -200,16 +224,16 @@
                             <input type="hidden" id="f_id_paciente">
                         </div>
 
-                        <div><label>📞 Telefone:</label><input type="text" id="f_telefone_paciente" readonly></div>
-                        <div><label>📎 Anexar Exame (PDF/IMG):</label><input type="file" id="inputAnexoExame"></div>
+                        <div style="margin-bottom: 15px;"><label style="display: block; margin-bottom: 8px; font-weight: 600;">📞 Telefone:</label><input type="text" id="f_telefone_paciente" readonly></div>
+                        <div style="margin-bottom: 15px;"><label style="display: block; margin-bottom: 8px; font-weight: 600;">📎 Anexar Exame (PDF/IMG):</label><input type="file" id="inputAnexoExame"></div>
 
-                        <h4 style="grid-column: span 2; margin-top: 15px; border-bottom: 1px solid #eee;">Dados do Exame</h4>
-                        <div><label>Data Realização:</label><input type="date" id="f_dt_realizacao" readonly></div>
-                        <div><label>Data Resultado:</label><input type="date" id="f_dt_resultado" readonly></div>
+                        <h4 style="grid-column: span 2; margin-top: 15px; border-bottom: 2px solid var(--primary); padding-bottom: 8px; color: var(--primary);">Dados do Exame</h4>
+                        <div style="margin-bottom: 15px;"><label style="display: block; margin-bottom: 8px; font-weight: 600;">Data Realização:</label><input type="date" id="f_dt_realizacao" readonly></div>
+                        <div style="margin-bottom: 15px;"><label style="display: block; margin-bottom: 8px; font-weight: 600;">Data Resultado:</label><input type="date" id="f_dt_resultado" readonly></div>
                         
                         <div style="grid-column: span 2;">
-                            <label>Observações / Laudo:</label>
-                            <textarea id="f_ds_resultado" placeholder="Descreva observações ou laudo rápido..." style="width: 100%; height: 120px; padding: 10px; border-radius: 8px; border: 1px solid #ddd;"></textarea>
+                            <label style="display: block; margin-bottom: 8px; font-weight: 600;">Observações / Laudo:</label>
+                            <textarea id="f_ds_resultado" placeholder="Descreva observações ou laudo rápido..." style="width: 100%; height: 120px; padding: 15px; border-radius: 12px; border: 1px solid #ddd;"></textarea>
                         </div>
                     </div>
                     
@@ -224,7 +248,7 @@
     <div id="modalCadastro" class="modal">
         <div class="modal-content">
             <span class="close" onclick="fecharModal()">&times;</span>
-            <h2 id="tituloModalCadastro">Novo Cadastro</h2>
+            <h2 id="tituloModalCadastro" style="color: var(--primary); margin-bottom: 25px;">Novo Cadastro</h2>
             <form id="formCadastro">
                 <div class="form-grid">
                     <h4 style="grid-column: span 2;">Identificação</h4>
@@ -240,7 +264,7 @@
                         <option value="Mudou-se">Mudou-se</option>
                     </select>
 
-                    <h4 style="grid-column: span 2;">Endereço</h4>
+                    <h4 style="grid-column: span 2; margin-top: 20px;">Endereço</h4>
                     <input type="text" id="cep" placeholder="CEP *" required onblur="buscarEndereco(this.value)">
                     <input type="text" id="endereco" placeholder="Rua *" required>
                     <input type="text" id="numero" placeholder="Nº *" required>
@@ -248,23 +272,23 @@
                     <input type="text" id="cidade" value="Agudos" readonly>
                     <input type="text" id="uf" value="SP" readonly>
                 </div>
-                <button type="submit" style="margin-top: 25px; width: 100%; padding: 15px; background: var(--primary); color: white; border: none; border-radius: 12px; cursor: pointer;">Salvar Cadastro</button>
+                <button type="submit" style="margin-top: 30px; width: 100%; padding: 18px; background: var(--primary); color: white; border: none; border-radius: 12px; cursor: pointer; font-weight: bold; font-size: 1rem;">Salvar Cadastro</button>
             </form>
         </div>
     </div>
 
     <div id="modalHistorico" class="modal">
-        <div class="modal-content" style="max-width: 700px;">
+        <div class="modal-content">
             <span class="close" onclick="fecharHistorico()">&times;</span>
-            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 10px;">
-                <h2 id="modal-titulo" style="margin: 0;">Prontuário</h2>
-                <button id="btn-abrir-edicao" onclick="prepararEdicao()" style="background:var(--primary); color:#fff; border:none; padding:8px 12px; border-radius:8px; cursor:pointer;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--primary); padding-bottom: 15px;">
+                <h2 id="modal-titulo" style="margin: 0; color: var(--primary);">Prontuário</h2>
+                <button id="btn-abrir-edicao" onclick="prepararEdicao()" style="background:var(--primary); color:#fff; border:none; padding:10px; width: 180px; border-radius:10px; cursor:pointer; font-weight: 600; transition: 0.2s;">
                     ✏️ Editar Cadastro
                 </button>
             </div>
-            <div id="modal-corpo-detalhes" style="margin-top: 20px;"></div>
-            <hr style="margin: 25px 0; border: 0; border-top: 1px solid #eee;">
-            <h3 style="color: var(--secondary);">📚 Linha do Tempo (Exames)</h3>
+            <div id="modal-corpo-detalhes" style="margin-top: 25px;"></div>
+            <hr style="margin: 30px 0; border: 0; border-top: 1px solid #f1f5f9;">
+            <h3 style="color: #475569; display: flex; align-items: center; gap: 10px;">📚 Linha do Tempo (Exames)</h3>
             <div id="modal-lista-exames"></div>
         </div>
     </div>

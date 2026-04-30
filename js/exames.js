@@ -1,16 +1,20 @@
 /**
  * Exames.js - Gestão de Resultados e Anexo de Documentos
- * UBS Agudos - Projeto Integrador III
+ * SISMULHER - Agudos/SP
  */
 
 // 1. Controle do Dropdown de Busca de Pacientes
 function toggleDropdown() {
     const lista = document.getElementById('listaOpcoes');
-    lista.style.display = lista.style.display === 'block' ? 'none' : 'block';
+    if (lista) {
+        lista.style.display = lista.style.display === 'block' ? 'none' : 'block';
+    }
 }
 
 function filtrarOpcoes(valor) {
     const lista = document.getElementById('listaOpcoes');
+    if (!lista) return;
+    
     lista.style.display = 'block';
     const itens = lista.getElementsByClassName('item-paciente');
     const busca = valor.toLowerCase();
@@ -21,20 +25,23 @@ function filtrarOpcoes(valor) {
     }
 }
 
-// 2. Carrega pacientes com status 'Realizado' (Prontas para receber o laudo)
+// 2. Carrega pacientes com status 'Realizado'
 async function carregarAgendamentosParaResultado() {
     try {
         const res = await fetch(`${API_URL}/lista-agendamentos`);
         const dados = await res.json();
         const lista = document.getElementById('listaOpcoes');
+        if (!lista) return;
         
         // Filtra apenas quem já coletou o exame (Realizado)
         const realizados = dados.filter(a => 
             (a.ds_status || a.DS_STATUS || '').toLowerCase() === 'realizado'
         );
 
+        // Opção de limpar seleção com a cor Indigo e borda Slate
         let htmlLista = `
-            <div class="item-paciente" onclick="resetarFormularioExame()" style="color: #94a3b8; font-style: italic; border-bottom: 2px solid #f1f5f9;">
+            <div class="item-paciente" onclick="resetarFormularioExame()" 
+                 style="color: var(--primary); font-weight: 600; font-style: italic; border-bottom: 2px solid #f1f5f9;">
                 <b>-- Limpar Seleção --</b>
             </div>`;
 
@@ -51,7 +58,7 @@ async function carregarAgendamentosParaResultado() {
                 <div class="item-paciente" 
                      onclick="selecionarPaciente('${nome}', '${idAgend}', '${idTipo}', '${idPac}', '${fone}', '${dataAgend}')">
                     <b>${nome}</b>
-                    <small>CPF: ${cpf}</small>
+                    <small style="color: #64748b;">CPF: ${cpf}</small>
                 </div>`;
         }).join('');
 
@@ -65,7 +72,6 @@ async function carregarAgendamentosParaResultado() {
 function selecionarPaciente(nome, id, idTipo, idPac, fone, dataAgend) {
     document.getElementById('inputBuscaPaciente').value = nome;
     
-    // Preenchimento dos IDs ocultos
     document.getElementById('f_id_agendamento').value = id;
     document.getElementById('f_id_tipo_exame').value = idTipo;
     document.getElementById('f_id_paciente').value = idPac;
@@ -74,7 +80,6 @@ function selecionarPaciente(nome, id, idTipo, idPac, fone, dataAgend) {
     if (dataAgend) {
         const dataColeta = dataAgend.split('T')[0];
         document.getElementById('f_dt_realizacao').value = dataColeta;
-        // Inteligência: Sugere data de resultado para 10 dias úteis após a coleta
         document.getElementById('f_dt_resultado').value = calcular10DiasUteis(dataColeta);
     }
 
@@ -87,11 +92,10 @@ document.getElementById('formFinalizarExame')?.addEventListener('submit', async 
     
     const idAgend = document.getElementById('f_id_agendamento').value;
     if (!idAgend) {
-        alert("❌ Erro: Selecione uma paciente da lista antes de finalizar.");
+        alert("❌ Selecione uma paciente da lista antes de finalizar.");
         return;
     }
 
-    // FormData para suportar o arquivo PDF/IMG
     const formData = new FormData();
     formData.append('id_agendamento', idAgend);
     formData.append('id_tipo_exame', document.getElementById('f_id_tipo_exame').value);
@@ -100,7 +104,6 @@ document.getElementById('formFinalizarExame')?.addEventListener('submit', async 
     formData.append('dt_resultado', document.getElementById('f_dt_resultado').value);
     formData.append('ds_resultado', document.getElementById('f_ds_resultado').value);
     
-    // Captura o PDF anexado
     const inputArquivo = document.getElementById('inputAnexoExame'); 
     if (inputArquivo && inputArquivo.files[0]) {
         formData.append('anexo', inputArquivo.files[0]);
@@ -113,24 +116,19 @@ document.getElementById('formFinalizarExame')?.addEventListener('submit', async 
         });
 
         if (res.ok) {
-            alert("✅ Sucesso! Resultado e documento salvos com sucesso.");
+            alert("✅ Resultado e documento salvos com sucesso.");
             resetarFormularioExame();
-            // Redireciona para a aba de Gestão para ver o prontuário atualizado
             if (typeof mudarAba === 'function') mudarAba('gestao');
         } else {
             const erro = await res.json();
             alert("❌ Erro no Servidor: " + (erro.error || "Erro desconhecido"));
         }
     } catch (err) {
-        alert("❌ Erro de conexão. Verifique se o servidor está ativo.");
+        alert("❌ Erro de conexão com o servidor da UBS.");
     }
 });
 
-/**
- * FUNÇÕES AUXILIARES
- */
-
-// Calcula data de entrega (10 dias úteis) - Padrão de Saúde Pública
+// Funções Auxiliares
 function calcular10DiasUteis(dataBase) {
     let data = new Date(dataBase + 'T00:00:00');
     let contagem = 0;

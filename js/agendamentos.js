@@ -143,7 +143,6 @@ function renderizarTabela(dados, idCorpo, ehAbaRetorno) {
                 </tr>`;
     }).join('');
 }
-
 // 5. Filtros de Busca
 function filtrarAgendamentosPorNome() {
     const filtro = document.getElementById("buscaAgendamentoNome").value.toLowerCase();

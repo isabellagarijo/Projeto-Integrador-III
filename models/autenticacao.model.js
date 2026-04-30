@@ -36,7 +36,7 @@ const Autenticacao = {
 
             // Primeiro: Insere em dim_profissionais
             const resProf = await client.query(
-                `INSERT INTO dim_profissionais (ds_nome, nr_cpf, cd_registro, id_profissao) 
+                `INSERT INTO dim_profissionais (ds_nome, ds_cpf, cd_registro, id_profissao) 
                  VALUES ($1, $2, $3, $4) RETURNING *`,
                 [dados.nome, dados.usuario, dados.registro, dados.id_profissao]
             );
