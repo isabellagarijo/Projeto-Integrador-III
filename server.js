@@ -14,7 +14,7 @@ const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
     console.log(`
     =========================================
-    🚀 SERVIDOR UBS AGUDOS ON-LINE
+    🚀 SERVIDOR SISMULHER ON-LINE
     📡 Porta: ${PORT}
     🏠 Endereço: http://localhost:${PORT}
     📈 Projeto: PI III - UNIVESP
