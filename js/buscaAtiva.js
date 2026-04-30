@@ -10,6 +10,10 @@ async function carregarBuscaAtiva() {
         const data = await res.json();
 
         let contadorCriticos = 0;
+        // Variáveis para cálculo das médias de idade
+        let contadorRealizados = 0;
+        let somaIdadeCriticos = 0;
+        let somaIdadeRealizados = 0;
 
         // 1. Atualização dos Indicadores (KPIs)
         if (document.getElementById('stat-total')) {
@@ -44,19 +48,32 @@ async function carregarBuscaAtiva() {
             // Atribuição da data para cálculo da métrica
             const dtUltimoExame = p.DT_REALIZACAO || p.dt_realizacao || p.dt_ultimo_exame;
 
+            // Lógica para calcular a idade baseada na DT_NASCIMENTO enviada pelo banco
+            const dtNascimento = p.DT_NASCIMENTO || p.dt_nascimento;
+            let idade = 0;
+
+            if (dtNascimento) {
+                const birth = new Date(dtNascimento);
+                const today = new Date();
+                idade = today.getFullYear() - birth.getFullYear();
+                const m = today.getMonth() - birth.getMonth();
+                if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
+                    idade--;
+                }
+            }
+
             let statusRiscoHtml = '';
             let ehCritico = false;
 
             if (!dtUltimoExame) {
-                // Caso: Paciente nunca realizou o exame ou dado ausente
-                statusRiscoHtml = '<span class="status-badge critico">Nunca Realizou</span>';
+                statusRiscoHtml = '<span class="status-badge critico">NUNCA REALIZOU</span>';
                 ehCritico = true;
             } else {
                 const dataExame = new Date(dtUltimoExame);
                 const hoje = new Date();
                 
                 if (isNaN(dataExame.getTime())) {
-                    statusRiscoHtml = '<span class="status-badge critico">Nunca Realizou</span>';
+                    statusRiscoHtml = '<span class="status-badge critico">NUNCA REALIZOU</span>';
                     ehCritico = true;
                 } else {
                     const diffTempo = Math.abs(hoje - dataExame);
@@ -67,12 +84,19 @@ async function carregarBuscaAtiva() {
                         statusRiscoHtml = '<span class="status-badge critico">Atraso 3 Anos+</span>';
                         ehCritico = true;
                     } else {
-                        statusRiscoHtml = '<span class="status-badge pendente">Pendente</span>';
+                        statusRiscoHtml = '<span class="status-badge pendente">PENDENTE</span>';
                     }
                 }
             }
 
-            if (ehCritico) contadorCriticos++;
+            // Acúmulo de dados para as estatísticas
+            if (ehCritico) {
+                contadorCriticos++;
+                somaIdadeCriticos += idade;
+            } else {
+                contadorRealizados++;
+                somaIdadeRealizados += idade;
+            }
 
             return `
                 <tr>
@@ -95,8 +119,18 @@ async function carregarBuscaAtiva() {
             document.getElementById('stat-critico').innerText = contadorCriticos;
         }
 
+        // 4. Cálculo das Médias (Arredondado para número inteiro)
+        const mediaRealizados = contadorRealizados > 0 ? Math.round(somaIdadeRealizados / contadorRealizados) : 0;
+        const mediaCriticos = contadorCriticos > 0 ? Math.round(somaIdadeCriticos / contadorCriticos) : 0;
+
+        if (document.getElementById('stat-media-realizados')) {
+            document.getElementById('stat-media-realizados').innerText = mediaRealizados;
+        }
+        if (document.getElementById('stat-media-criticos')) {
+            document.getElementById('stat-media-criticos').innerText = mediaCriticos;
+        }
+
     } catch (err) {
-        // Erro silencioso apenas no console técnico
         console.error("Erro na busca ativa:", err);
     }
 }

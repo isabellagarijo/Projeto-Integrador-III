@@ -3,14 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SISMULHER - Hub de Saúde</title>
+    <!-- Ícone que aparece na aba do navegador (Favicon) -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><path d=%22M10 20Q30 5 50 20Q70 5 90 20C90 60 75 85 50 95C25 85 10 60 10 20Z%22 fill=%22%23ffc1cc%22 stroke=%22black%22 stroke-width=%225%22/><path d=%22M22 28Q36 16 50 28Q64 16 78 28C78 55 65 75 50 83C35 75 22 55 22 28Z%22 fill=%22%23e1dcfc%22 stroke=%22black%22 stroke-width=%225%22/><g stroke=%22black%22 stroke-width=%228%22 fill=%22none%22><circle cx=%2250%22 cy=%2244%22 r=%2210%22/><line x1=%2250%22 y1=%2254%22 x2=%2250%22 y2=%2272%22/><line x1=%2242%22 y1=%2263%22 x2=%2258%22 y2=%2263%22/></g></svg>">
+    <title> SISMULHER - Hub de Saúde</title>
     
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <nav class="sidebar">
-        <h2>SISMULHER</h2>
+        <h2 style="display: flex; align-items: center; gap: 12px; padding: 20px 15px; margin: 0; font-family: sans-serif; color: #4B0082;">
+    <svg width="32" height="32" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink: 0;">
+      <path d="M 10 20 Q 30 5 50 20 Q 70 5 90 20 C 90 60 75 85 50 95 C 25 85 10 60 10 20 Z" fill="#ffc1cc" stroke="#000000" stroke-width="5"/>
+      <path d="M 22 28 Q 36 16 50 28 Q 64 16 78 28 C 78 55 65 75 50 83 C 35 75 22 55 22 28 Z" fill="#e1dcfc" stroke="#000000" stroke-width="5"/>
+      <g stroke="#000000" stroke-width="8" fill="none">
+         <circle cx="50" cy="44" r="10" />
+         <line x1="50" y1="54" x2="50" y2="72" />
+         <line x1="42" y1="63" x2="58" y2="63" />
+      </g>
+    </svg>
+    <span style="font-weight: 900; letter-spacing: 1.5px; color: #FFFFFF; text-shadow: 0 0 12px rgba(168, 85, 247, 0.6);">SISMULHER</span>
+        </h2>
         <button onclick="mudarAba('gestao')" id="btn-gestao" class="nav-btn active">👥 Pacientes</button>
         <button onclick="mudarAba('agendamentos')" id="btn-agendamentos" class="nav-btn">📅 Agendamentos</button>    
         <button onclick="mudarAba('agendar-novo')" id="btn-agendar-novo" class="nav-btn">➕ Agendar</button>
@@ -125,15 +138,29 @@
 <section id="busca-ativa" class="view-section">
     <div class="card">
         <h2>📊 Inteligência de Dados</h2>
+        
+        <!-- Conteiner de KPIs atualizado para comportar 6 indicadores -->
         <div class="kpi-container">
             <div class="kpi-card"><small>TOTAL MULHERES</small><h3 id="stat-total">0</h3></div>
             <div class="kpi-card" style="border-left-color: var(--success);"><small>EXAMES EM DIA</small><h3 id="stat-realizados">0</h3></div>
             <div class="kpi-card" style="border-left-color: var(--danger);"><small>ALERTAS / FALTAS</small><h3 id="stat-alertas">0</h3></div>
             
-            <!-- NOVO INDICADOR: Prioridade de Saúde Pública -->
+            <!-- INDICADOR: Prioridade de Saúde Pública -->
             <div class="kpi-card" style="border-left-color: #7c3aed;">
                 <small>CRÍTICO (3 ANOS+ OU NUNCA)</small>
                 <h3 id="stat-critico" style="color: #7c3aed;">0</h3>
+            </div>
+
+            <!-- NOVO INDICADOR: Média de Idade de quem está em dia (Exibição em anos) -->
+            <div class="kpi-card" style="border-left-color: #3b82f6;">
+                <small>MÉDIA IDADE (PACIENTES EM DIA)</small>
+                <h3 style="color: #3b82f6;"><span id="stat-media-realizados">0</span> anos</h3>
+            </div>
+
+            <!-- NOVO INDICADOR: Média de Idade de quem está em atraso crítico (Exibição em anos) -->
+            <div class="kpi-card" style="border-left-color: #a855f7;">
+                <small>MÉDIA IDADE (GRUPO CRÍTICO)</small>
+                <h3 style="color: #a855f7;"><span id="stat-media-criticos">0</span> anos</h3>
             </div>
         </div>
 
@@ -144,12 +171,12 @@
                     <th>Paciente</th>
                     <th>Telefone</th>
                     <th>Bairro</th>
-                    <th style="text-align:center;">Status de Risco</th> <!-- Nova Coluna -->
+                    <th style="text-align:center;">Status de Risco</th>
                     <th style="text-align:right;">Ação</th>
                 </tr>
             </thead>
             <tbody id="corpoBuscaAtiva">
-                <!-- O JavaScript vai preencher aqui com o badge .status-badge.critico -->
+                <!-- O JavaScript preencherá automaticamente aqui -->
             </tbody>
         </table>
     </div>
