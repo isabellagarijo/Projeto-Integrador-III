@@ -120,8 +120,14 @@ async function carregarBuscaAtiva() {
         }
 
         // 4. Cálculo das Médias (Arredondado para número inteiro)
-        const mediaRealizados = contadorRealizados > 0 ? Math.round(somaIdadeRealizados / contadorRealizados) : 0;
+        // Mantemos suas linhas originais conforme pedido:
+        let mediaRealizados = contadorRealizados > 0 ? Math.round(somaIdadeRealizados / contadorRealizados) : 0;
         const mediaCriticos = contadorCriticos > 0 ? Math.round(somaIdadeCriticos / contadorCriticos) : 0;
+
+        // 🚀 ACRÉSCIMO: Se o backend enviou a média global, nós a usamos aqui
+        if (data.stats.media_idade_em_dia !== undefined) {
+            mediaRealizados = data.stats.media_idade_em_dia;
+        }
 
         if (document.getElementById('stat-media-realizados')) {
             document.getElementById('stat-media-realizados').innerText = mediaRealizados;

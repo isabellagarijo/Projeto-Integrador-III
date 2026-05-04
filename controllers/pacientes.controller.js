@@ -78,7 +78,9 @@ exports.getBuscaAtiva = async (req, res) => {
         res.json({
             stats: { 
                 total: resultado.total, 
-                cobertura: resultado.cobertura 
+                cobertura: resultado.cobertura,
+                // Repassa a média calculada no Model para o Frontend
+                media_idade_em_dia: resultado.media_idade_em_dia || 0 
             },
             pacientes: resultado.pacientes
         });

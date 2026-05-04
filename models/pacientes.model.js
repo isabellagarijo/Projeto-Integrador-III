@@ -2,6 +2,7 @@ const pool = require('../config/db');
 
 /**
  * Pacientes Model - Interação direta com DIM_PACIENTES, FAT_AGENDAMENTOS e FAT_EXAMES_FEITOS
+ * SISMULHER - Versão Ajustada para PI III (Inteligência de Dados)
  */
 const Paciente = {
     
@@ -78,25 +79,46 @@ const Paciente = {
 
     // 7. Inteligência/KPIs: Dados para o dashboard de Busca Ativa
     obterDadosBuscaAtiva: async () => {
+        // Busca o total de mulheres ativas na UBS
         const total = await pool.query("SELECT COUNT(*) FROM DIM_PACIENTES WHERE DS_STATUS = 'Ativa'");
-        const cobertura = await pool.query("SELECT COUNT(DISTINCT ID_PACIENTE) FROM FAT_EXAMES_FEITOS");
         
+        // Busca o total de mulheres que já realizaram exames
+        const cobertura = await pool.query("SELECT COUNT(DISTINCT ID_PACIENTE) FROM FAT_EXAMES_FEITOS");
+
+        // --- 🚀 CÁLCULO GLOBAL: MÉDIA EM DIA (Calcula para todas as concluídas, mesmo fora da lista) ---
+        const queryMedia = `
+            SELECT ROUND(AVG(EXTRACT(YEAR FROM AGE(p.DT_NASCIMENTO)))) as media
+            FROM DIM_PACIENTES p
+            INNER JOIN FAT_AGENDAMENTOS a ON p.ID_PACIENTE = a.ID_PACIENTE
+            WHERE LOWER(a.DS_STATUS) = 'concluído'`;
+        
+        const resMedia = await pool.query(queryMedia);
+        
+        // --- 🚀 FILTRO DE RISCO: RETORNA APENAS QUEM PRECISA DE CONTATO ---
         const queryAlerta = `
-            SELECT DISTINCT p.ID_PACIENTE, p.DS_NOME, p.DS_TELEFONE, p.DS_BAIRRO, MAX(e.dt_realizacao) as dt_ultimo_exame, p.DT_NASCIMENTO
+            SELECT DISTINCT 
+                p.ID_PACIENTE, 
+                p.DS_NOME, 
+                p.DS_TELEFONE, 
+                p.DS_BAIRRO, 
+                p.DT_NASCIMENTO,
+                MAX(e.dt_realizacao) as dt_ultimo_exame, 
+                a.DS_STATUS as DS_STATUS
             FROM DIM_PACIENTES p
             LEFT JOIN FAT_AGENDAMENTOS a ON p.ID_PACIENTE = a.ID_PACIENTE
             LEFT JOIN FAT_EXAMES_FEITOS e ON p.ID_PACIENTE = e.ID_PACIENTE
             WHERE p.DS_STATUS = 'Ativa'
             AND (LOWER(a.DS_STATUS) = 'faltoso' OR a.ID_PACIENTE IS NULL)
-            GROUP BY p.ID_PACIENTE, p.DS_NOME, p.DS_TELEFONE, p.DS_BAIRRO, p.DT_NASCIMENTO
+            GROUP BY p.ID_PACIENTE, p.DS_NOME, p.DS_TELEFONE, p.DS_BAIRRO, p.DT_NASCIMENTO, a.DS_STATUS
             ORDER BY p.DS_NOME ASC`;
             
-        const listaAlerta = await pool.query(queryAlerta);
+        const listaPacientes = await pool.query(queryAlerta);
 
         return {
             total: total.rows[0].count,
             cobertura: cobertura.rows[0].count,
-            pacientes: listaAlerta.rows
+            media_idade_em_dia: resMedia.rows[0].media || 0, // Média global de quem está em dia
+            pacientes: listaPacientes.rows // Lista filtrada apenas com as 4 pacientes de risco
         };
     }
 };
